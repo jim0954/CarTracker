@@ -1,6 +1,7 @@
 // --- 保養項目：新增 / 編輯 / 刪除 / 新增更換紀錄 ---
 import * as store from '../store.js';
-import { showToast, openModal, closeModal, openConfirmModal, todayStr, formatNumber, escapeHtml } from '../utils.js';
+import { showToast, openModal, closeModal, openConfirmModal, todayStr, formatNumber, escapeHtml, itemLabel } from '../utils.js';
+import { HOME_TEMPLATES } from '../home-templates.js';
 import { renderApp } from '../render/app.js';
 import { itemHistory } from '../render/maintenance.js';
 import { openRecordModalForType, editRecord } from './record.js';
@@ -21,7 +22,7 @@ export function showItemHistory(itemId) {
   const gaps = isHome ? [] : history.map(h => h.gapKm).filter(g => g !== null);
   const total = history.reduce((sum, h) => sum + (h.part ? h.part.price : 0), 0);
 
-  document.getElementById('item-history-title').textContent = `${item.name} 更換歷史`;
+  document.getElementById('item-history-title').textContent = `${itemLabel(item)} ${isHome ? '保養歷史' : '更換歷史'}`;
   document.getElementById('item-history-summary').textContent = [
     `共 ${history.length} 次`,
     gaps.length ? `平均間隔 ${formatNumber(Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length))} km` : '',
@@ -52,9 +53,17 @@ function setIntervalTime(item) {
   document.getElementById('item-input-interval-unit').value = weeks ? 'weeks' : 'months';
 }
 
+// 居家：家電名稱的下拉建議（這個家已有的家電）
+function fillApplianceNames(vehicleId) {
+  const names = [...new Set(store.getItems(vehicleId).map(it => it.appliance).filter(Boolean))];
+  document.getElementById('appliance-names').innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+}
+
 export function editMaintenanceItem(itemId) {
   const item = store.getItem(itemId);
   if (!item) return;
+  fillApplianceNames(item.vehicleId);
+  document.getElementById('item-input-appliance').value = item.appliance || '';
 
   document.getElementById('item-modal-title').innerHTML = '<i class="fa-solid fa-gear text-emerald-400"></i> 編輯保養項目週期';
   document.getElementById('item-edit-id').value = item.id;
@@ -64,6 +73,7 @@ export function editMaintenanceItem(itemId) {
   document.getElementById('item-input-last-km').value = item.lastKm || 0;
   document.getElementById('item-input-last-km').required = !isHomeItem(item);
   document.getElementById('item-input-last-date').value = item.lastDate || '';
+  document.getElementById('item-input-last-date').required = !isHomeItem(item);
   document.getElementById('item-input-notes').value = item.notes || '';
   openModal('modal-item');
 }
@@ -72,7 +82,7 @@ export function deleteMaintenanceItem(itemId) {
   const item = store.getItem(itemId);
   if (!item) return;
 
-  openConfirmModal('刪除保養項目', `確定要刪除「${item.name}」嗎？`, () => {
+  openConfirmModal('刪除保養項目', `確定要刪除「${itemLabel(item)}」嗎？`, () => {
     store.deleteItem(itemId);
     renderApp();
     showToast('保養項目已移除');
@@ -93,11 +103,14 @@ export function initItemActions() {
     document.getElementById('item-edit-id').value = '';
     document.getElementById('item-input-name').value = '';
     const isHome = v.type === 'home';
+    fillApplianceNames(v.id);
+    document.getElementById('item-input-appliance').value = '';
     document.getElementById('item-input-interval-km').value = isHome ? '' : '5000';
-    setIntervalTime(isHome ? { intervalMonths: 1 } : { intervalMonths: 6 });
+    setIntervalTime(isHome ? { intervalMonths: 3 } : { intervalMonths: 6 });
     document.getElementById('item-input-last-km').value = v.currentMileage || 0;
     document.getElementById('item-input-last-km').required = !isHome;
     document.getElementById('item-input-last-date').value = todayStr();
+    document.getElementById('item-input-last-date').required = !isHome;
     document.getElementById('item-input-notes').value = '';
     openModal('modal-item');
   });
@@ -107,7 +120,7 @@ export function initItemActions() {
     const v = store.getCurrentVehicle();
     const editId = document.getElementById('item-edit-id').value;
     const name = document.getElementById('item-input-name').value.trim();
-    // 里程與時間可只填一個，空白存成 0；居家設備不看里程
+    // 里程與時間可只填一個，空白存成 0；居家不看里程
     const isHome = v.type === 'home';
     const intervalKm = isHome ? 0 : parseInt(document.getElementById('item-input-interval-km').value, 10) || 0;
     const time = parseInt(document.getElementById('item-input-interval-time').value, 10) || 0;
@@ -124,6 +137,14 @@ export function initItemActions() {
     }
 
     const fields = { name, intervalKm, intervalMonths, intervalWeeks, lastKm, lastDate, notes };
+    // 居家：記下家電名稱；類別沿用同名家電的類別（決定圖示），新家電則為「其他」
+    if (isHome) {
+      fields.appliance = document.getElementById('item-input-appliance').value.trim();
+      const editing = editId ? store.getItem(editId) : null;
+      const sameAppliance = store.getItems(v.id).find(it => it.appliance === fields.appliance && it.category);
+      fields.category = (editing && editing.appliance === fields.appliance && editing.category)
+        || (sameAppliance && sameAppliance.category) || 'other';
+    }
     if (editId) {
       store.saveItem({ id: editId, ...fields });
     } else {
@@ -133,5 +154,54 @@ export function initItemActions() {
     closeModal('modal-item');
     renderApp();
     showToast('保養項目已儲存！');
+  });
+}
+
+// --- 居家：新增家電（一次加入這台家電要追蹤的保養項目） ---
+const intervalText = it => it.weeks ? `每 ${it.weeks} 週` : `每 ${it.months} 個月`;
+
+function renderApplianceItems() {
+  const tpl = HOME_TEMPLATES.find(t => t.key === document.getElementById('appliance-input-category').value);
+  const box = document.getElementById('appliance-items');
+  box.innerHTML = tpl.items.length === 0
+    ? '<p class="text-xs text-slate-400">這個類別沒有建議項目，加入後在清單按「自訂保養項目」新增。</p>'
+    : tpl.items.map((it, i) => `
+      <label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 cursor-pointer">
+        <input type="checkbox" data-tpl-index="${i}" ${it.optional ? '' : 'checked'} class="accent-emerald-500 w-4 h-4">
+        <span class="flex-1 text-sm text-slate-200">${escapeHtml(it.name)}</span>
+        <span class="text-xs text-slate-400 font-mono">${intervalText(it)}</span>
+      </label>`).join('');
+}
+
+function openApplianceModal() {
+  fillApplianceNames(store.getCurrentVehicle().id);
+  document.getElementById('appliance-input-name').value = '';
+  document.getElementById('appliance-input-category').value = HOME_TEMPLATES[0].key;
+  document.getElementById('appliance-input-last-date').value = '';
+  renderApplianceItems();
+  openModal('modal-appliance');
+}
+
+export function initApplianceActions() {
+  document.getElementById('appliance-input-category').innerHTML =
+    HOME_TEMPLATES.map(t => `<option value="${t.key}">${t.name}</option>`).join('');
+  document.getElementById('appliance-input-category').addEventListener('change', renderApplianceItems);
+  document.getElementById('btn-add-appliance').addEventListener('click', openApplianceModal);
+
+  document.getElementById('form-appliance').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = store.getCurrentVehicle();
+    const appliance = document.getElementById('appliance-input-name').value.trim();
+    const tpl = HOME_TEMPLATES.find(t => t.key === document.getElementById('appliance-input-category').value);
+    const lastDate = document.getElementById('appliance-input-last-date').value;
+    const picked = [...document.querySelectorAll('#appliance-items input:checked')].map(cb => tpl.items[cb.dataset.tplIndex]);
+
+    picked.forEach(it => store.saveItem({
+      vehicleId: v.id, appliance, category: tpl.key, name: it.name, notes: it.notes || '',
+      intervalKm: 0, intervalMonths: it.months || 0, intervalWeeks: it.weeks || 0, lastKm: 0, lastDate
+    }));
+    closeModal('modal-appliance');
+    renderApp();
+    showToast(picked.length ? `已加入「${appliance}」${picked.length} 個保養項目` : '沒有勾選項目，可在清單按「自訂保養項目」新增', picked.length ? 'success' : 'error');
   });
 }

@@ -1,6 +1,6 @@
 // --- 用車紀錄：記一筆 / 編輯 / 刪除 ---
 import * as store from '../store.js';
-import { showToast, openModal, closeModal, openConfirmModal, todayStr } from '../utils.js';
+import { showToast, openModal, closeModal, openConfirmModal, todayStr, itemLabel } from '../utils.js';
 import { renderApp } from '../render/app.js';
 import { renderRecordsTab } from '../render/records.js';
 import { recordParts } from '../parts.js';
@@ -20,7 +20,7 @@ function rowItemId(row) {
   const id = row.dataset.itemId;
   if (id && editingItems.some(it => it.id === id)) return id;
   const name = row.querySelector('.part-name').value.trim();
-  const byName = editingItems.find(it => it.name === name);
+  const byName = editingItems.find(it => itemLabel(it) === name);
   return byName ? byName.id : '';
 }
 
@@ -88,7 +88,7 @@ function toggleItemPart(item) {
     existing.remove();
     syncAmountFromParts();
   } else {
-    addPartRow({ name: item.name, itemId: item.id }).querySelector('.part-price').focus();
+    addPartRow({ name: itemLabel(item), itemId: item.id }).querySelector('.part-price').focus();
   }
   refreshChips();
 }
@@ -101,7 +101,7 @@ function populateParts(vehicle, parts) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.dataset.id = it.id;
-    chip.textContent = it.name;
+    chip.textContent = itemLabel(it);
     chip.addEventListener('click', () => toggleItemPart(it));
     chips.appendChild(chip);
   });
@@ -126,7 +126,7 @@ function toggleRecordTypeSections(type) {
   }
 }
 
-// 居家設備沒有里程：欄位隱藏（css .vehicle-only），也不能留著必填，否則表單送不出去；用詞改成設備適用
+// 居家沒有里程：欄位隱藏（css .vehicle-only），也不能留著必填，否則表單送不出去；用詞改成設備適用
 function applyRecordKind(v, isEdit) {
   const isHome = !!(v && v.type === 'home');
   document.getElementById('record-input-mileage').required = !isHome;
@@ -156,7 +156,7 @@ export function openRecordModalForType(type, prefillTitle = '', prefillItemIds =
   if (radio) radio.checked = true;
   toggleRecordTypeSections(type);
 
-  const prefillParts = prefillItemIds.map(id => store.getItem(id)).filter(Boolean).map(it => ({ name: it.name, itemId: it.id }));
+  const prefillParts = prefillItemIds.map(id => store.getItem(id)).filter(Boolean).map(it => ({ name: itemLabel(it), itemId: it.id }));
   populateParts(v, prefillParts);
   openModal('modal-record');
 }

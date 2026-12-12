@@ -273,7 +273,7 @@
   background: linear-gradient(#cfd3cd, #f7f8f5 50%, #cfd3cd);
 }
 
-/* 居家設備不是車牌：一般圓角外框 */
+/* 居家不是車牌：一般圓角外框 */
 [data-theme="garage"] #vehicle-select[data-type="home"] {
   border-color: #ccd1cb;
   border-radius: 10px;

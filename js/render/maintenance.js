@@ -1,6 +1,7 @@
 // --- 分頁 1：保養項目 ---
 import * as store from '../store.js';
-import { formatNumber, escapeHtml, parseDate, addMonths, daysBetween, todayStr } from '../utils.js';
+import { formatNumber, escapeHtml, parseDate, addMonths, daysBetween, todayStr, itemLabel } from '../utils.js';
+import { homeIcon } from '../home-templates.js';
 import { recordParts } from '../parts.js';
 
 function toYmd(date) {
@@ -14,7 +15,9 @@ function calendarUrl(vehicle, item, fallbackDate, nextMileage) {
   if (!due) return '';
   const end = new Date(due);
   end.setDate(end.getDate() + 1);
-  const lines = [vehicle.type === 'home' ? `設備：${vehicle.name}` : `車輛：${vehicle.name}（${vehicle.plate}）`];
+  const lines = vehicle.type === 'home'
+    ? [`家：${vehicle.name}`, `家電：${item.appliance || '未填'}`]
+    : [`車輛：${vehicle.name}（${vehicle.plate}）`];
   if (nextMileage !== null) lines.push(`建議保養里程：${formatNumber(nextMileage)} km`);
   lines.push(vehicle.type === 'home' ? `上次保養：${item.lastDate || '未填'}` : `上次更換：${formatNumber(item.lastKm)} km（${item.lastDate || '未填'}）`);
   if (item.notes) lines.push(`備註：${item.notes}`);
@@ -22,7 +25,7 @@ function calendarUrl(vehicle, item, fallbackDate, nextMileage) {
   const details = lines.join('\n');
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `🔧 ${vehicle.name} ${item.name} 保養到期`,
+    text: `🔧 ${vehicle.name} ${itemLabel(item)} 保養到期`,
     dates: `${toYmd(due)}/${toYmd(end)}`,
     details
   });
@@ -42,7 +45,7 @@ function itemStatus(vehicle, item) {
     weeks ? `${weeks} 週` : ''
   ].filter(Boolean).join(' / ') || '未設定週期';
 
-  // 有時間週期但還沒記錄過（例如居家設備剛從類別帶入）：提醒記錄第一次
+  // 有時間週期但還沒記錄過（例如剛加入的家電）：提醒記錄第一次
   if (!hasKm && !lastDate && (months || weeks)) {
     return { status: 'due-soon', progress: 0, nextMileage: null, nextDate: null, remainText: '尚未記錄', intervalText };
   }
@@ -65,11 +68,12 @@ function itemStatus(vehicle, item) {
   const progress = Math.min(100, Math.max(0, kmPercent, timePercent));
   const intervalDays = hasTime ? daysBetween(lastDate, nextDate) : Infinity;
 
+  const daysThreshold = vehicle.type === 'home' || intervalDays < 28 ? Math.min(14, Math.floor(intervalDays / 4)) : 14;
   let status = 'normal'; // 'normal' | 'due-soon' | 'overdue'
   if (remainingKm <= 0 || diffDays <= 0) status = 'overdue';
   // 里程門檻：剩 500 km，短週期（例如每 1,000 km 的機油）改為剩週期的 10%
-  // 時間門檻：剩 14 天，短週期（例如每 2 週清濾網）改為剩週期的 1/4
-  else if (remainingKm <= Math.min(500, item.intervalKm * 0.1) || diffDays <= Math.min(14, Math.floor(intervalDays / 4))) status = 'due-soon';
+  // 時間門檻：剩 14 天；居家或以週為單位的短週期（例如每 2 週清濾網）改為剩週期的 1/4
+  else if (remainingKm <= Math.min(500, item.intervalKm * 0.1) || diffDays <= daysThreshold) status = 'due-soon';
 
   // 逾期時以已超過的條件顯示，否則以較接近的條件顯示
   const kmCloser = hasKm && (!hasTime || remainingKm <= 0 || (diffDays > 0 && remainingKm / item.intervalKm <= diffDays / intervalDays));
@@ -92,7 +96,7 @@ export function itemHistory(item, records) {
     .filter(r => r.type === 'maintenance')
     .map(record => {
       const parts = recordParts(record).parts;
-      const part = parts.find(p => p.itemId === item.id) || parts.find(p => p.name === item.name);
+      const part = parts.find(p => p.itemId === item.id) || parts.find(p => p.name === itemLabel(item));
       const linked = (record.details && record.details.itemIds || []).includes(item.id);
       return part || linked ? { record, part } : null;
     })
@@ -115,6 +119,7 @@ function itemRow(vehicle, item, info, historyCount) {
     <summary class="list-none px-4 py-3 cursor-pointer hover:bg-slate-800/40 transition">
       <div class="flex items-center gap-2.5">
         <span class="w-2.5 h-2.5 shrink-0 rounded-full ${style.dot}"></span>
+${vehicle.type === 'home' ? `<i class="fa-solid ${homeIcon(item.category)} w-4 shrink-0 text-center text-xs text-slate-400"></i>` : ''}
         <span class="font-semibold text-slate-50 truncate flex-1">${escapeHtml(item.name)}</span>
         <span class="shrink-0 text-xs font-bold ${style.text}">${escapeHtml(info.remainText)}</span>
         <i class="record-chevron fa-solid fa-chevron-down text-[10px] text-slate-600 transition-transform"></i>
@@ -123,7 +128,7 @@ function itemRow(vehicle, item, info, historyCount) {
         <div class="${style.bar} h-1.5 rounded-full" style="width: ${info.progress}%"></div>
       </div>
       <div class="ml-5 mt-1.5 text-[11px] text-slate-500 font-mono">${vehicle.type === 'home'
-        ? (item.lastDate ? `上次 ${escapeHtml(item.lastDate)}` : '尚未記錄，點開按「新增」記錄第一次')
+        ? `${item.appliance ? `<span class="font-sans text-slate-400">${escapeHtml(item.appliance)}</span> · ` : ''}${item.lastDate ? `上次 ${escapeHtml(item.lastDate)}` : '尚未記錄，點開按「新增」記錄'}`
         : `上次 ${formatNumber(item.lastKm)} km · ${escapeHtml(item.lastDate) || '未填'}`}</div>
     </summary>
     <div class="px-4 pb-3 pl-9 text-xs text-slate-400 space-y-1">

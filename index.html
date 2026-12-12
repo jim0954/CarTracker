@@ -215,6 +215,9 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <button id="btn-add-appliance" class="home-only px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i> 新增家電
+          </button>
           <button id="btn-add-maintenance-item" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition">
             <i class="fa-solid fa-plus text-emerald-400"></i> 自訂保養項目
           </button>
@@ -545,6 +548,11 @@
       <form id="form-item" class="flex flex-col gap-4">
         <input type="hidden" id="item-edit-id">
 
+        <div class="home-only">
+          <label for="item-input-appliance" class="block text-xs font-semibold text-slate-300 mb-1">家電（位置與型號）</label>
+          <input type="text" id="item-input-appliance" list="appliance-names" placeholder="例如: 寶寶臥室 日立 RD-360HH" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
         <div>
           <label for="item-input-name" class="block text-xs font-semibold text-slate-300 mb-1">保養項目名稱</label>
           <input type="text" id="item-input-name" required placeholder="例如: 機油更換、變速箱油、輪胎" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
@@ -556,10 +564,10 @@
             <input type="number" id="item-input-interval-km" min="1" placeholder="不看里程可留空" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label for="item-input-interval-time" class="block text-xs font-semibold text-slate-300 mb-1">週期時間</label>
+            <label for="item-input-interval-time" class="block text-xs font-semibold text-slate-300 mb-1"><span class="vehicle-only">週期月數 (月)</span><span class="home-only">週期時間</span></label>
             <div class="flex gap-2">
-              <input type="number" id="item-input-interval-time" min="1" placeholder="不看時間可留空" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-              <select id="item-input-interval-unit" aria-label="週期單位" class="shrink-0 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <input type="number" id="item-input-interval-time" min="1" placeholder="不看時間可留空" class="w-full min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <select id="item-input-interval-unit" aria-label="週期單位" class="home-only shrink-0 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 <option value="months">個月</option>
                 <option value="weeks">週</option>
               </select>
@@ -591,6 +599,46 @@
     </div>
   </div>
 
+  <!-- 居家：新增家電（依類別勾選要追蹤的保養項目） -->
+  <div id="modal-appliance" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex p-4 overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl m-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-50 flex items-center gap-2">
+          <i class="fa-solid fa-plus text-emerald-400"></i> 新增家電
+        </h3>
+        <button class="modal-close text-slate-400 hover:text-slate-50"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="form-appliance" class="flex flex-col gap-4">
+        <div>
+          <label for="appliance-input-name" class="block text-xs font-semibold text-slate-300 mb-1">家電名稱（位置與型號）</label>
+          <input type="text" id="appliance-input-name" required list="appliance-names" placeholder="例如: 寶寶臥室 日立 RD-360HH" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label for="appliance-input-category" class="block text-xs font-semibold text-slate-300 mb-1">類別</label>
+          <select id="appliance-input-category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1">要追蹤的保養項目 <span class="font-normal text-slate-400">（週期是建議值，之後可改）</span></p>
+          <div id="appliance-items" class="flex flex-col gap-1.5"></div>
+        </div>
+
+        <div>
+          <label for="appliance-input-last-date" class="block text-xs font-semibold text-slate-300 mb-1">上次保養日期 <span class="font-normal text-slate-400">（不知道可留空，之後記錄第一次）</span></label>
+          <input type="date" id="appliance-input-last-date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="flex justify-end gap-3 mt-2">
+          <button type="button" class="modal-close px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">加入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <datalist id="appliance-names"></datalist>
+
   <!-- 4. Vehicle Management Modal -->
   <div id="modal-vehicle" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex p-4 overflow-y-auto">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl m-auto">
@@ -620,29 +668,22 @@
             <input type="text" id="vehicle-input-plate" required placeholder="例如: MBQ-8899" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm uppercase font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label for="vehicle-input-type" class="block text-xs font-semibold text-slate-300 mb-1">類型</label>
+            <label id="vehicle-label-type" for="vehicle-input-type" class="block text-xs font-semibold text-slate-300 mb-1">車輛類型</label>
             <select id="vehicle-input-type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
               <option value="moto">機車 / 重機</option>
               <option value="car">汽車 / 休旅車</option>
-              <option value="home">居家設備</option>
+              <option value="home">居家（一個家）</option>
             </select>
           </div>
         </div>
 
-        <!-- 新增居家設備時選類別，自動帶入保養項目 -->
-        <div id="vehicle-field-category" class="hidden">
-          <label for="vehicle-input-category" class="block text-xs font-semibold text-slate-300 mb-1">設備類別</label>
-          <select id="vehicle-input-category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
-          <p id="vehicle-category-hint" class="text-[11px] text-slate-400 mt-1"></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
+        <div id="vehicle-field-mileage-year" class="grid grid-cols-2 gap-3">
           <div id="vehicle-field-mileage">
             <label for="vehicle-input-mileage" class="block text-xs font-semibold text-slate-300 mb-1">目前總里程 (km)</label>
             <input type="number" id="vehicle-input-mileage" min="0" required placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label id="vehicle-label-year" for="vehicle-input-year" class="block text-xs font-semibold text-slate-300 mb-1">出廠年份 (年)</label>
+            <label for="vehicle-input-year" class="block text-xs font-semibold text-slate-300 mb-1">出廠年份 (年)</label>
             <input type="number" id="vehicle-input-year" min="1990" max="2035" value="2023" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
         </div>
@@ -654,11 +695,11 @@
 
         <div class="flex justify-between items-center mt-2">
           <button type="button" id="btn-delete-vehicle" class="hidden px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 text-xs font-medium transition">
-            刪除
+            刪除此車
           </button>
           <div class="flex gap-3 ml-auto">
             <button type="button" class="modal-close px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition">取消</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">儲存</button>
+            <button type="submit" id="btn-save-vehicle" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">儲存車輛</button>
           </div>
         </div>
       </form>

@@ -39,4 +39,7 @@ assert.strictEqual(early({ intervalWeeks: 2 }, 7), 3);
 assert.strictEqual(early({ intervalWeeks: 4 }, 7), 7);
 assert.strictEqual(early({ intervalMonths: 12 }, 7), 7);
 assert.strictEqual(early({ intervalKm: 1000 }, 7), 7);
+// 車輛的月數項目不受影響（1 個月、提前 14 天仍是 14）；居家的 1 個月項目最多提前 7 天
+assert.strictEqual(early({ intervalMonths: 1 }, 14, { type: 'car' }), 14);
+assert.strictEqual(early({ intervalMonths: 1 }, 14, { type: 'home' }), 7);
 console.log('due date tests passed');

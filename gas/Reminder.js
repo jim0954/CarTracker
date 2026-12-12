@@ -40,7 +40,7 @@ function collectDueItems_(email, remindDays, items, vehicles, today) {
     const notified = String(row.notified || '');
     if (daysLeft <= 0 && notified !== `${row.dueDate}|due`) {
       result.overdue.push({ row, vehicle, daysLeft, mark: `${row.dueDate}|due` });
-    } else if (daysLeft > 0 && daysLeft <= earlyRemindDays_(row, remindDays) && notified.indexOf(`${row.dueDate}|`) !== 0) {
+    } else if (daysLeft > 0 && daysLeft <= earlyRemindDays_(row, remindDays, vehicle) && notified.indexOf(`${row.dueDate}|`) !== 0) {
       result.upcoming.push({ row, vehicle, daysLeft, mark: `${row.dueDate}|early` });
     }
   });
@@ -51,15 +51,17 @@ function reminderHtml_(name, due) {
   const rowHtml = ({ row, vehicle, daysLeft }) => `
     <tr>
       <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml_(vehicle.name)}<br><span style="color:#64748b;font-size:12px">${escapeHtml_(vehicle.plate)}</span></td>
-      <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml_(row.name)}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml_(itemLabel_(row))}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml_(row.dueDate)}<br><span style="color:${daysLeft <= 0 ? '#e11d48' : '#d97706'};font-size:12px">${daysLeft <= 0 ? (daysLeft === 0 ? '今天到期' : `已逾期 ${-daysLeft} 天`) : `剩 ${daysLeft} 天`}</span></td>
       <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${Number(row.intervalKm) > 0 ? `${Number(row.lastKm || 0) + Number(row.intervalKm)} km` : '—'}</td>
     </tr>`;
+  // 只有車輛時表頭維持「車輛」，有居家項目才寫「車輛 / 家」
+  const hasHome = due.overdue.concat(due.upcoming).some(d => d.vehicle.type === 'home');
   const table = (title, list) => list.length === 0 ? '' : `
     <h3 style="margin:20px 0 8px">${title}</h3>
     <table style="border-collapse:collapse;width:100%;font-size:14px">
       <tr style="background:#f1f5f9;text-align:left">
-        <th style="padding:6px 10px">車輛 / 設備</th><th style="padding:6px 10px">保養項目</th>
+        <th style="padding:6px 10px">${hasHome ? '車輛 / 家' : '車輛'}</th><th style="padding:6px 10px">保養項目</th>
         <th style="padding:6px 10px">預計到期日</th><th style="padding:6px 10px">建議保養里程</th>
       </tr>
       ${list.map(rowHtml).join('')}

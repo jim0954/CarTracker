@@ -657,24 +657,29 @@
       <form id="form-vehicle" class="flex flex-col gap-4">
         <input type="hidden" id="vehicle-edit-id">
 
+        <!-- 類型放最前面，三個大按鈕一點就切換（比下拉選單直覺） -->
+        <div>
+          <p class="block text-xs font-semibold text-slate-300 mb-1">類型</p>
+          <div id="vehicle-type-seg" role="radiogroup" aria-label="類型" class="grid grid-cols-3 gap-2">
+            <button type="button" role="radio" data-type="moto" class="type-seg flex flex-col items-center gap-1 py-2.5 rounded-xl border text-sm font-semibold transition"><i class="fa-solid fa-motorcycle text-lg"></i>機車</button>
+            <button type="button" role="radio" data-type="car" class="type-seg flex flex-col items-center gap-1 py-2.5 rounded-xl border text-sm font-semibold transition"><i class="fa-solid fa-car-side text-lg"></i>汽車</button>
+            <button type="button" role="radio" data-type="home" class="type-seg flex flex-col items-center gap-1 py-2.5 rounded-xl border text-sm font-semibold transition"><i class="fa-solid fa-house text-lg"></i>居家</button>
+          </div>
+          <select id="vehicle-input-type" class="hidden" aria-hidden="true" tabindex="-1">
+            <option value="moto">機車</option>
+            <option value="car">汽車</option>
+            <option value="home">居家</option>
+          </select>
+        </div>
+
         <div>
           <label id="vehicle-label-name" for="vehicle-input-name" class="block text-xs font-semibold text-slate-300 mb-1">車輛名稱 / 型號</label>
           <input type="text" id="vehicle-input-name" required placeholder="例如: SYM DRG BT 158 / Toyota RAV4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div id="vehicle-field-plate">
-            <label for="vehicle-input-plate" class="block text-xs font-semibold text-slate-300 mb-1">車牌號碼</label>
-            <input type="text" id="vehicle-input-plate" required placeholder="例如: MBQ-8899" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm uppercase font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-          </div>
-          <div>
-            <label id="vehicle-label-type" for="vehicle-input-type" class="block text-xs font-semibold text-slate-300 mb-1">車輛類型</label>
-            <select id="vehicle-input-type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-              <option value="moto">機車 / 重機</option>
-              <option value="car">汽車 / 休旅車</option>
-              <option value="home">居家（一個家）</option>
-            </select>
-          </div>
+        <div id="vehicle-field-plate">
+          <label for="vehicle-input-plate" class="block text-xs font-semibold text-slate-300 mb-1">車牌號碼</label>
+          <input type="text" id="vehicle-input-plate" required placeholder="例如: MBQ-8899" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm uppercase font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
         </div>
 
         <div id="vehicle-field-mileage-year" class="grid grid-cols-2 gap-3">

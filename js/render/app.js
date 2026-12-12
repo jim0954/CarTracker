@@ -44,6 +44,8 @@ export function renderApp() {
       parent.appendChild(opt);
     });
   });
+  // 選單最後一項：直接新增車輛或家（選了會開新增視窗，不會切換）
+  select.appendChild(Object.assign(document.createElement('option'), { value: '__new__', textContent: '＋ 新增車輛或家…' }));
 
   // 居家隱藏里程與加油相關畫面（css/app.css 的 .vehicle-only）
   const isHome = vehicle.type === 'home';

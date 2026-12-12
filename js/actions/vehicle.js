@@ -67,6 +67,11 @@ export function initVehicleActions() {
 
   // 切換車輛
   document.getElementById('vehicle-select').addEventListener('change', (e) => {
+    if (e.target.value === '__new__') {
+      e.target.value = store.getCurrentVehicle().id;
+      openVehicleModal(null);
+      return;
+    }
     store.setCurrentVehicle(e.target.value);
     renderApp();
     showToast(`已切換至 ${store.getCurrentVehicle().name}`);

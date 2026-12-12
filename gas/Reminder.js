@@ -40,7 +40,7 @@ function collectDueItems_(email, remindDays, items, vehicles, today) {
     const notified = String(row.notified || '');
     if (daysLeft <= 0 && notified !== `${row.dueDate}|due`) {
       result.overdue.push({ row, vehicle, daysLeft, mark: `${row.dueDate}|due` });
-    } else if (daysLeft > 0 && daysLeft <= remindDays && notified.indexOf(`${row.dueDate}|`) !== 0) {
+    } else if (daysLeft > 0 && daysLeft <= earlyRemindDays_(row, remindDays) && notified.indexOf(`${row.dueDate}|`) !== 0) {
       result.upcoming.push({ row, vehicle, daysLeft, mark: `${row.dueDate}|early` });
     }
   });
@@ -59,7 +59,7 @@ function reminderHtml_(name, due) {
     <h3 style="margin:20px 0 8px">${title}</h3>
     <table style="border-collapse:collapse;width:100%;font-size:14px">
       <tr style="background:#f1f5f9;text-align:left">
-        <th style="padding:6px 10px">車輛</th><th style="padding:6px 10px">保養項目</th>
+        <th style="padding:6px 10px">車輛 / 設備</th><th style="padding:6px 10px">保養項目</th>
         <th style="padding:6px 10px">預計到期日</th><th style="padding:6px 10px">建議保養里程</th>
       </tr>
       ${list.map(rowHtml).join('')}

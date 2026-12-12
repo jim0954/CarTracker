@@ -17,7 +17,8 @@ export function showItemHistory(itemId) {
   const item = store.getItem(itemId);
   if (!item) return;
   const history = itemHistory(item, store.getRecords(item.vehicleId));
-  const gaps = history.map(h => h.gapKm).filter(g => g !== null);
+  const isHome = isHomeItem(item);
+  const gaps = isHome ? [] : history.map(h => h.gapKm).filter(g => g !== null);
   const total = history.reduce((sum, h) => sum + (h.part ? h.part.price : 0), 0);
 
   document.getElementById('item-history-title').textContent = `${item.name} 更換歷史`;
@@ -32,14 +33,23 @@ export function showItemHistory(itemId) {
     <li>
       <button type="button" data-history-record="${escapeHtml(record.id)}" class="w-full text-left flex items-start justify-between gap-3 py-2.5 hover:bg-slate-700/40 rounded-lg px-1 transition">
         <div class="min-w-0">
-          <span class="font-mono text-slate-200">${escapeHtml(record.date)} · ${formatNumber(record.mileage)} km</span>
-          ${gapKm !== null ? `<span class="text-[11px] text-slate-500 ml-1 whitespace-nowrap">+${formatNumber(gapKm)} km</span>` : ''}
+          <span class="font-mono text-slate-200">${escapeHtml(record.date)}${isHome ? '' : ` · ${formatNumber(record.mileage)} km`}</span>
+          ${gapKm !== null && !isHome ? `<span class="text-[11px] text-slate-500 ml-1 whitespace-nowrap">+${formatNumber(gapKm)} km</span>` : ''}
           <span class="block text-xs text-slate-500 truncate">${escapeHtml([record.vendor, part && part.spec].filter(Boolean).join(' · '))}</span>
         </div>
         <span class="shrink-0 font-mono text-slate-300">${part && part.price ? `$${formatNumber(part.price)}` : ''}</span>
       </button>
     </li>`).join('');
   openModal('modal-item-history');
+}
+
+const isHomeItem = item => (store.getVehicles().find(v => v.id === item.vehicleId) || {}).type === 'home';
+
+// 週期時間只能選一種單位：有週數就顯示週，否則顯示月
+function setIntervalTime(item) {
+  const weeks = Number(item.intervalWeeks) > 0;
+  document.getElementById('item-input-interval-time').value = (weeks ? item.intervalWeeks : item.intervalMonths) || '';
+  document.getElementById('item-input-interval-unit').value = weeks ? 'weeks' : 'months';
 }
 
 export function editMaintenanceItem(itemId) {
@@ -50,8 +60,9 @@ export function editMaintenanceItem(itemId) {
   document.getElementById('item-edit-id').value = item.id;
   document.getElementById('item-input-name').value = item.name;
   document.getElementById('item-input-interval-km').value = item.intervalKm || '';
-  document.getElementById('item-input-interval-months').value = item.intervalMonths || '';
-  document.getElementById('item-input-last-km').value = item.lastKm;
+  setIntervalTime(item);
+  document.getElementById('item-input-last-km').value = item.lastKm || 0;
+  document.getElementById('item-input-last-km').required = !isHomeItem(item);
   document.getElementById('item-input-last-date').value = item.lastDate || '';
   document.getElementById('item-input-notes').value = item.notes || '';
   openModal('modal-item');
@@ -81,9 +92,11 @@ export function initItemActions() {
     document.getElementById('item-modal-title').innerHTML = '<i class="fa-solid fa-plus text-emerald-400"></i> 新增自訂保養項目';
     document.getElementById('item-edit-id').value = '';
     document.getElementById('item-input-name').value = '';
-    document.getElementById('item-input-interval-km').value = '5000';
-    document.getElementById('item-input-interval-months').value = '6';
-    document.getElementById('item-input-last-km').value = v.currentMileage;
+    const isHome = v.type === 'home';
+    document.getElementById('item-input-interval-km').value = isHome ? '' : '5000';
+    setIntervalTime(isHome ? { intervalMonths: 1 } : { intervalMonths: 6 });
+    document.getElementById('item-input-last-km').value = v.currentMileage || 0;
+    document.getElementById('item-input-last-km').required = !isHome;
     document.getElementById('item-input-last-date').value = todayStr();
     document.getElementById('item-input-notes').value = '';
     openModal('modal-item');
@@ -94,22 +107,27 @@ export function initItemActions() {
     const v = store.getCurrentVehicle();
     const editId = document.getElementById('item-edit-id').value;
     const name = document.getElementById('item-input-name').value.trim();
-    // 里程與月數可只填一個，空白存成 0
-    const intervalKm = parseInt(document.getElementById('item-input-interval-km').value, 10) || 0;
-    const intervalMonths = parseInt(document.getElementById('item-input-interval-months').value, 10) || 0;
-    const lastKm = parseInt(document.getElementById('item-input-last-km').value, 10) || 0;
+    // 里程與時間可只填一個，空白存成 0；居家設備不看里程
+    const isHome = v.type === 'home';
+    const intervalKm = isHome ? 0 : parseInt(document.getElementById('item-input-interval-km').value, 10) || 0;
+    const time = parseInt(document.getElementById('item-input-interval-time').value, 10) || 0;
+    const inWeeks = document.getElementById('item-input-interval-unit').value === 'weeks';
+    const intervalMonths = inWeeks ? 0 : time;
+    const intervalWeeks = inWeeks ? time : 0;
+    const lastKm = isHome ? 0 : parseInt(document.getElementById('item-input-last-km').value, 10) || 0;
     const lastDate = document.getElementById('item-input-last-date').value;
     const notes = document.getElementById('item-input-notes').value.trim();
 
-    if (!intervalKm && !intervalMonths) {
-      showToast('週期里程與週期月數至少要填一個', 'error');
+    if (!intervalKm && !time) {
+      showToast(isHome ? '請填寫週期時間' : '週期里程與週期時間至少要填一個', 'error');
       return;
     }
 
+    const fields = { name, intervalKm, intervalMonths, intervalWeeks, lastKm, lastDate, notes };
     if (editId) {
-      store.saveItem({ id: editId, name, intervalKm, intervalMonths, lastKm, lastDate, notes });
+      store.saveItem({ id: editId, ...fields });
     } else {
-      store.saveItem({ vehicleId: v.id, name, intervalKm, intervalMonths, lastKm, lastDate, notes });
+      store.saveItem({ vehicleId: v.id, ...fields });
     }
 
     closeModal('modal-item');

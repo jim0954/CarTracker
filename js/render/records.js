@@ -14,7 +14,7 @@ const TYPE_STYLE = {
 const BTN = 'flex-1 min-w-0 flex flex-col items-center gap-1 py-2 rounded-lg text-[11px] whitespace-nowrap transition bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-50';
 
 // 列表只顯示重點（店家或標題、日期里程、一行摘要），點一下展開完整備註與操作
-function recordRow(r) {
+function recordRow(r, isHome) {
   const style = TYPE_STYLE[r.type] || TYPE_STYLE.other;
   const fuel = r.type === 'fuel' && r.details && r.details.liters
     ? `${r.details.liters} L @ $${r.details.pricePerLiter}` : '';
@@ -36,7 +36,7 @@ function recordRow(r) {
           <span class="font-semibold text-slate-50 truncate">${escapeHtml(heading) || style.label}</span>
           <span class="shrink-0 font-mono font-bold text-slate-200 text-sm">NT$ ${formatNumber(r.amount)}</span>
         </div>
-        <div class="text-xs text-slate-400 font-mono mt-0.5">${escapeHtml(formatDate(r.date))} · ${formatNumber(r.mileage)} km</div>
+        <div class="text-xs text-slate-400 font-mono mt-0.5">${escapeHtml(formatDate(r.date))}${isHome ? '' : ` · ${formatNumber(r.mileage)} km`}</div>
         ${summary ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(summary)}</div>` : ''}
       </div>
       <i class="record-chevron fa-solid fa-chevron-down text-[10px] text-slate-600 transition-transform"></i>
@@ -93,5 +93,5 @@ export function renderRecordsTab(vehicle) {
   }
   emptyState.classList.add('hidden');
 
-  records.forEach(r => list.appendChild(recordRow(r)));
+  records.forEach(r => list.appendChild(recordRow(r, vehicle.type === 'home')));
 }

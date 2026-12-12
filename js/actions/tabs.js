@@ -4,7 +4,7 @@ import { renderStatsTab } from '../render/stats.js';
 
 const TABS = ['maintenance', 'records', 'fuel', 'stats'];
 
-function activateTab(name) {
+export function activateTab(name) {
   TABS.forEach(t => {
     const active = t === name;
     document.getElementById(`tab-content-${t}`).classList.toggle('hidden', !active);
@@ -26,6 +26,10 @@ function activateTab(name) {
     renderStatsTab(store.getCurrentVehicle());
   }
   window.scrollTo({ top: 0 });
+}
+
+export function activeTab() {
+  return TABS.find(t => !document.getElementById(`tab-content-${t}`).classList.contains('hidden'));
 }
 
 export function initTabs() {

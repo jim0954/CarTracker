@@ -1,8 +1,8 @@
-// --- 依里程與月數推算保養項目的預計到期日 ---
-// 月數到期日 = 上次日期 + 間隔月數
+// --- 依里程、月數與週數推算保養項目的預計到期日 ---
+// 月數 / 週數到期日 = 上次日期 + 間隔（居家設備的濾網清潔常是每 2～4 週）
 // 里程到期日 = 最後一次里程的日期 + 剩餘公里 ÷ 平均每日公里數（由近 90 天紀錄估算）
 //   以「最後一次里程的日期」為起點而非今天，沒有新紀錄時到期日才不會每天往後移
-// 兩者取較早者，寫入「預計到期日」欄（已超過里程時會是過去的日期）
+// 取最早者，寫入「預計到期日」欄（已超過里程時會是過去的日期）
 
 const RATE_WINDOW_DAYS = 90;
 const MIN_RATE_SPAN_DAYS = 7;
@@ -60,12 +60,26 @@ function lastMileageDate_(vehicle, records, today) {
   return times.length ? new Date(Math.max(...times)) : today;
 }
 
+// 時間週期換算成天數（月以 30 天計）；只看里程的項目回傳 Infinity
+function intervalDays_(item) {
+  const days = [Number(item.intervalWeeks) * 7, Number(item.intervalMonths) * 30].filter(d => d > 0);
+  return days.length ? Math.min(...days) : Infinity;
+}
+
+// 提前提醒天數：短週期項目（例如每 2 週）最多提前週期的 1/4，避免剛做完就收到「即將到期」
+function earlyRemindDays_(item, remindDays) {
+  return Math.min(Number(remindDays) || 7, Math.floor(intervalDays_(item) / 4));
+}
+
 function computeDueDate_(item, vehicle, dailyKm, baseDate) {
   const candidates = [];
 
   const lastDate = parseDate_(item.lastDate);
   if (lastDate && Number(item.intervalMonths) > 0) {
     candidates.push(addMonths_(lastDate, Number(item.intervalMonths)));
+  }
+  if (lastDate && Number(item.intervalWeeks) > 0) {
+    candidates.push(new Date(lastDate.getTime() + Number(item.intervalWeeks) * 7 * DAY_MS));
   }
 
   if (dailyKm && Number(item.intervalKm) > 0) {

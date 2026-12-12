@@ -100,7 +100,7 @@ function pick_(obj, keys) {
 }
 
 const VEHICLE_FIELDS = ['name', 'plate', 'type', 'year', 'currentMileage', 'notes'];
-const ITEM_FIELDS = ['name', 'intervalKm', 'intervalMonths', 'lastKm', 'lastDate', 'notes'];
+const ITEM_FIELDS = ['name', 'intervalKm', 'intervalMonths', 'intervalWeeks', 'lastKm', 'lastDate', 'notes'];
 
 // --- 讀取全部 ---
 function svcBootstrap_(email) {

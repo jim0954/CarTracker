@@ -2,7 +2,7 @@
 // 每個分頁第一列為中文欄位名稱，程式依欄名對應，欄位順序可以自由調整。
 // 欄位格式：[程式欄位, 試算表欄名, 型別, 列舉對照(選填)]
 
-const VEHICLE_TYPES = { moto: '機車', car: '汽車' };
+const VEHICLE_TYPES = { moto: '機車', car: '汽車', home: '居家設備' };
 const RECORD_TYPES = { maintenance: '保養維修', fuel: '加油', tax: '稅費保險', other: '其他' };
 
 const TABLES = {
@@ -42,6 +42,7 @@ const TABLES = {
       ['name', '項目名稱', 'text'],
       ['intervalKm', '間隔公里', 'number'],
       ['intervalMonths', '間隔月數', 'number'],
+      ['intervalWeeks', '間隔週數', 'number'],
       ['lastKm', '上次里程', 'number'],
       ['lastDate', '上次日期', 'date'],
       ['dueDate', '預計到期日', 'date'],

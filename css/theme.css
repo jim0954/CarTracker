@@ -272,3 +272,13 @@
   color: #1f2a2e;
   background: linear-gradient(#cfd3cd, #f7f8f5 50%, #cfd3cd);
 }
+
+/* 居家不是車牌：一般圓角外框 */
+[data-theme="garage"] #vehicle-select[data-type="home"] {
+  border-color: #ccd1cb;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}

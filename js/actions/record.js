@@ -1,6 +1,6 @@
 // --- 用車紀錄：記一筆 / 編輯 / 刪除 ---
 import * as store from '../store.js';
-import { showToast, openModal, closeModal, openConfirmModal, todayStr } from '../utils.js';
+import { showToast, openModal, closeModal, openConfirmModal, todayStr, itemLabel } from '../utils.js';
 import { renderApp } from '../render/app.js';
 import { renderRecordsTab } from '../render/records.js';
 import { recordParts } from '../parts.js';
@@ -20,7 +20,7 @@ function rowItemId(row) {
   const id = row.dataset.itemId;
   if (id && editingItems.some(it => it.id === id)) return id;
   const name = row.querySelector('.part-name').value.trim();
-  const byName = editingItems.find(it => it.name === name);
+  const byName = editingItems.find(it => itemLabel(it) === name);
   return byName ? byName.id : '';
 }
 
@@ -88,7 +88,7 @@ function toggleItemPart(item) {
     existing.remove();
     syncAmountFromParts();
   } else {
-    addPartRow({ name: item.name, itemId: item.id }).querySelector('.part-price').focus();
+    addPartRow({ name: itemLabel(item), itemId: item.id }).querySelector('.part-price').focus();
   }
   refreshChips();
 }
@@ -101,7 +101,7 @@ function populateParts(vehicle, parts) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.dataset.id = it.id;
-    chip.textContent = it.name;
+    chip.textContent = itemLabel(it);
     chip.addEventListener('click', () => toggleItemPart(it));
     chips.appendChild(chip);
   });
@@ -126,12 +126,24 @@ function toggleRecordTypeSections(type) {
   }
 }
 
+// 居家沒有里程：欄位隱藏（css .vehicle-only），也不能留著必填，否則表單送不出去；用詞改成設備適用
+function applyRecordKind(v, isEdit) {
+  const isHome = !!(v && v.type === 'home');
+  document.getElementById('record-input-mileage').required = !isHome;
+  document.getElementById('record-modal-title').innerHTML = isEdit
+    ? `<i class="fa-solid fa-pen-to-square text-emerald-400"></i> ${isHome ? '編輯保養紀錄' : '編輯用車紀錄'}`
+    : `<i class="fa-solid fa-pen-nib text-emerald-400"></i> ${isHome ? '新增保養紀錄' : '新增用車紀錄'}`;
+  document.getElementById('record-label-vendor').textContent = isHome ? '購買通路 / 廠商' : '保養店家 / 加油站';
+  document.getElementById('record-input-vendor').placeholder = isHome ? '例如: 原廠官網、蝦皮' : '例如: SYM 益民車業 / 中油中和站';
+  document.getElementById('record-input-notes').placeholder = isHome ? '例如: 濾網型號、剩餘備品數量…' : '備註使用的機油番號、保固期限或零件料號...';
+}
+
 export function openRecordModalForType(type, prefillTitle = '', prefillItemIds = []) {
   const v = store.getCurrentVehicle();
-  document.getElementById('record-modal-title').innerHTML = '<i class="fa-solid fa-pen-nib text-emerald-400"></i> 新增用車紀錄';
   document.getElementById('record-edit-id').value = '';
   document.getElementById('record-input-date').value = todayStr();
-  document.getElementById('record-input-mileage').value = v.currentMileage;
+  document.getElementById('record-input-mileage').value = v.currentMileage || 0;
+  applyRecordKind(v, false);
   document.getElementById('record-input-title').value = prefillTitle || (type === 'fuel' ? '加滿 95 無鉛汽油' : '');
   document.getElementById('record-input-amount').value = '';
   document.getElementById('record-input-vendor').value = '';
@@ -144,7 +156,7 @@ export function openRecordModalForType(type, prefillTitle = '', prefillItemIds =
   if (radio) radio.checked = true;
   toggleRecordTypeSections(type);
 
-  const prefillParts = prefillItemIds.map(id => store.getItem(id)).filter(Boolean).map(it => ({ name: it.name, itemId: it.id }));
+  const prefillParts = prefillItemIds.map(id => store.getItem(id)).filter(Boolean).map(it => ({ name: itemLabel(it), itemId: it.id }));
   populateParts(v, prefillParts);
   openModal('modal-record');
 }
@@ -154,10 +166,10 @@ export function editRecord(recordId) {
   if (!rec) return;
 
   const v = store.getCurrentVehicle();
-  document.getElementById('record-modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-emerald-400"></i> 編輯用車紀錄';
   document.getElementById('record-edit-id').value = rec.id;
   document.getElementById('record-input-date').value = rec.date;
-  document.getElementById('record-input-mileage').value = rec.mileage;
+  document.getElementById('record-input-mileage').value = rec.mileage || 0;
+  applyRecordKind(store.getCurrentVehicle(), true);
   document.getElementById('record-input-title').value = rec.title;
   document.getElementById('record-input-amount').value = rec.amount;
   document.getElementById('record-input-vendor').value = rec.vendor || '';
@@ -223,7 +235,7 @@ export function initRecordActions() {
     const editId = document.getElementById('record-edit-id').value;
     const type = document.querySelector('input[name="record-type"]:checked').value;
     const date = document.getElementById('record-input-date').value;
-    const mileage = parseInt(document.getElementById('record-input-mileage').value, 10);
+    const mileage = v.type === 'home' ? 0 : parseInt(document.getElementById('record-input-mileage').value, 10);
     let title = document.getElementById('record-input-title').value.trim();
     const amount = parseFloat(document.getElementById('record-input-amount').value) || 0;
     const vendor = document.getElementById('record-input-vendor').value.trim();
@@ -257,7 +269,7 @@ export function initRecordActions() {
 
     closeModal('modal-record');
     renderApp();
-    showToast('用車紀錄已儲存！');
+    showToast(v.type === 'home' ? '保養紀錄已儲存！' : '用車紀錄已儲存！');
   });
 
   // 搜尋與篩選

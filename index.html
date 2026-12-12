@@ -162,7 +162,7 @@
         <i class="fa-solid fa-motorcycle"></i>
       </span>
       <div class="hero-grid flex-1 grid grid-cols-3 divide-x divide-slate-800 text-center text-sm whitespace-nowrap">
-        <button id="btn-quick-mileage" type="button" title="更新里程" class="hover:bg-slate-800/60 rounded-lg transition"><span id="hero-current-mileage" class="odo-text font-mono font-bold text-emerald-400">0</span><span id="hero-odometer" class="odo-cells" aria-hidden="true"></span><span class="text-[11px] text-slate-400 ml-0.5">km</span><i class="fa-solid fa-pen text-[9px] text-slate-500 ml-1"></i></button>
+        <button id="btn-quick-mileage" type="button" title="更新里程" class="vehicle-only hover:bg-slate-800/60 rounded-lg transition"><span id="hero-current-mileage" class="odo-text font-mono font-bold text-emerald-400">0</span><span id="hero-odometer" class="odo-cells" aria-hidden="true"></span><span class="text-[11px] text-slate-400 ml-0.5">km</span><i class="fa-solid fa-pen text-[9px] text-slate-500 ml-1"></i></button>
         <div class="hero-stat"><span id="hero-alert-count" class="font-mono font-bold text-amber-400">0</span><span class="text-[11px] text-slate-400 ml-0.5">項待保養</span></div>
         <div class="hero-stat"><span class="text-[11px] text-slate-400 mr-0.5">NT$</span><span id="hero-total-cost" class="font-mono font-bold text-slate-50">0</span></div>
       </div>
@@ -185,7 +185,7 @@
           <span>用車歷程流水帳</span>
         </button>
 
-        <button id="tab-btn-fuel" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-transparent transition">
+        <button id="tab-btn-fuel" class="vehicle-only tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-transparent transition">
           <i class="fa-solid fa-gas-pump"></i>
           <span>加油與油耗計算</span>
         </button>
@@ -210,11 +210,14 @@
         <div>
           <h2 class="text-xl font-bold text-slate-50 flex items-center gap-2">
             <span>耗材與保養項目狀態</span>
-            <span class="text-xs font-normal text-slate-400">依目前里程自動推算</span>
+            <span class="vehicle-only text-xs font-normal text-slate-400">依目前里程自動推算</span><span class="home-only text-xs font-normal text-slate-400">依上次保養日期推算</span>
           </h2>
         </div>
 
         <div class="flex items-center gap-2">
+          <button id="btn-add-appliance" class="home-only px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i> 新增家電
+          </button>
           <button id="btn-add-maintenance-item" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition">
             <i class="fa-solid fa-plus text-emerald-400"></i> 自訂保養項目
           </button>
@@ -224,7 +227,7 @@
       <!-- Quick Legend Status Indicators -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 px-1">
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>需保養</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>即將到期（剩 14 天或 500 km 內，短週期為 10%）</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span><span class="vehicle-only">即將到期（剩 14 天或 500 km 內，短週期為 10%）</span><span class="home-only">即將到期或尚未記錄（剩 14 天內，短週期為週期的 1/4）</span></span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>良好</span>
       </div>
 
@@ -365,7 +368,7 @@
           <span class="text-[11px] text-slate-500" id="stat-tax-count">牌照稅/強制險等</span>
         </div>
 
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4">
+        <div class="vehicle-only bg-slate-850 border border-slate-800 rounded-2xl p-4">
           <span class="text-xs text-slate-400">平均每公里總用車成本</span>
           <div class="mt-2 text-xl font-bold font-mono text-amber-400" id="stat-cost-per-km">1.28 元/km</div>
           <span class="text-[11px] text-slate-500">含油資與全額耗材</span>
@@ -418,20 +421,20 @@
         <!-- Type Selector Tabs -->
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">記錄類別</label>
-          <div class="grid grid-cols-4 gap-2">
+          <div id="record-type-grid" class="grid grid-cols-4 gap-2">
             <label class="cursor-pointer">
               <input type="radio" name="record-type" value="maintenance" checked class="peer sr-only">
               <div class="py-2 text-center rounded-xl bg-slate-700/60 peer-checked:bg-emerald-600 peer-checked:text-white text-slate-300 text-xs font-bold border border-slate-600 peer-checked:border-emerald-500 transition">
                 保養維修
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="vehicle-only cursor-pointer">
               <input type="radio" name="record-type" value="fuel" class="peer sr-only">
               <div class="py-2 text-center rounded-xl bg-slate-700/60 peer-checked:bg-sky-600 peer-checked:text-white text-slate-300 text-xs font-bold border border-slate-600 peer-checked:border-sky-500 transition">
                 加油
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="vehicle-only cursor-pointer">
               <input type="radio" name="record-type" value="tax" class="peer sr-only">
               <div class="py-2 text-center rounded-xl bg-slate-700/60 peer-checked:bg-indigo-600 peer-checked:text-white text-slate-300 text-xs font-bold border border-slate-600 peer-checked:border-indigo-500 transition">
                 稅金保險
@@ -440,7 +443,7 @@
             <label class="cursor-pointer">
               <input type="radio" name="record-type" value="other" class="peer sr-only">
               <div class="py-2 text-center rounded-xl bg-slate-700/60 peer-checked:bg-amber-600 peer-checked:text-white text-slate-300 text-xs font-bold border border-slate-600 peer-checked:border-amber-500 transition">
-                改裝其他
+                <span class="vehicle-only">改裝其他</span><span class="home-only">其他</span>
               </div>
             </label>
           </div>
@@ -452,7 +455,7 @@
             <label for="record-input-date" class="block text-xs font-semibold text-slate-300 mb-1">日期</label>
             <input type="date" id="record-input-date" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
-          <div>
+          <div class="vehicle-only">
             <label for="record-input-mileage" class="block text-xs font-semibold text-slate-300 mb-1">當時里程數 (km)</label>
             <input type="number" inputmode="numeric" id="record-input-mileage" min="0" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
@@ -498,7 +501,7 @@
             <input type="number" inputmode="numeric" id="record-input-amount" min="0" required placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label for="record-input-vendor" class="block text-xs font-semibold text-slate-300 mb-1">保養店家 / 加油站</label>
+            <label id="record-label-vendor" for="record-input-vendor" class="block text-xs font-semibold text-slate-300 mb-1">保養店家 / 加油站</label>
             <input type="text" id="record-input-vendor" placeholder="例如: SYM 益民車業 / 中油中和站" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
         </div>
@@ -545,30 +548,41 @@
       <form id="form-item" class="flex flex-col gap-4">
         <input type="hidden" id="item-edit-id">
 
+        <div class="home-only">
+          <label for="item-input-appliance" class="block text-xs font-semibold text-slate-300 mb-1">家電（位置與型號）</label>
+          <input type="text" id="item-input-appliance" list="appliance-names" placeholder="例如: 寶寶臥室 日立 RD-360HH" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
         <div>
           <label for="item-input-name" class="block text-xs font-semibold text-slate-300 mb-1">保養項目名稱</label>
           <input type="text" id="item-input-name" required placeholder="例如: 機油更換、變速箱油、輪胎" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
+          <div class="vehicle-only">
             <label for="item-input-interval-km" class="block text-xs font-semibold text-slate-300 mb-1">週期里程 (km)</label>
             <input type="number" id="item-input-interval-km" min="1" placeholder="不看里程可留空" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label for="item-input-interval-months" class="block text-xs font-semibold text-slate-300 mb-1">週期月數 (月)</label>
-            <input type="number" id="item-input-interval-months" min="1" placeholder="不看時間可留空" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <label for="item-input-interval-time" class="block text-xs font-semibold text-slate-300 mb-1"><span class="vehicle-only">週期月數 (月)</span><span class="home-only">週期時間</span></label>
+            <div class="flex gap-2">
+              <input type="number" id="item-input-interval-time" min="1" placeholder="不看時間可留空" class="w-full min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <select id="item-input-interval-unit" aria-label="週期單位" class="home-only shrink-0 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <option value="months">個月</option>
+                <option value="weeks">週</option>
+              </select>
+            </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
+          <div class="vehicle-only">
             <label for="item-input-last-km" class="block text-xs font-semibold text-slate-300 mb-1">上次更換里程 (km)</label>
             <input type="number" id="item-input-last-km" min="0" required placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
             <label for="item-input-last-date" class="block text-xs font-semibold text-slate-300 mb-1">上次更換日期</label>
-            <input type="date" id="item-input-last-date" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <input type="date" id="item-input-last-date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
         </div>
 
@@ -584,6 +598,46 @@
       </form>
     </div>
   </div>
+
+  <!-- 居家：新增家電（依類別勾選要追蹤的保養項目） -->
+  <div id="modal-appliance" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex p-4 overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl m-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-50 flex items-center gap-2">
+          <i class="fa-solid fa-plus text-emerald-400"></i> 新增家電
+        </h3>
+        <button class="modal-close text-slate-400 hover:text-slate-50"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="form-appliance" class="flex flex-col gap-4">
+        <div>
+          <label for="appliance-input-name" class="block text-xs font-semibold text-slate-300 mb-1">家電名稱（位置與型號）</label>
+          <input type="text" id="appliance-input-name" required list="appliance-names" placeholder="例如: 寶寶臥室 日立 RD-360HH" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label for="appliance-input-category" class="block text-xs font-semibold text-slate-300 mb-1">類別</label>
+          <select id="appliance-input-category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1">要追蹤的保養項目 <span class="font-normal text-slate-400">（週期是建議值，之後可改）</span></p>
+          <div id="appliance-items" class="flex flex-col gap-1.5"></div>
+        </div>
+
+        <div>
+          <label for="appliance-input-last-date" class="block text-xs font-semibold text-slate-300 mb-1">上次保養日期 <span class="font-normal text-slate-400">（不知道可留空，之後記錄第一次）</span></label>
+          <input type="date" id="appliance-input-last-date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="flex justify-end gap-3 mt-2">
+          <button type="button" class="modal-close px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">加入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <datalist id="appliance-names"></datalist>
 
   <!-- 4. Vehicle Management Modal -->
   <div id="modal-vehicle" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex p-4 overflow-y-auto">
@@ -604,26 +658,27 @@
         <input type="hidden" id="vehicle-edit-id">
 
         <div>
-          <label for="vehicle-input-name" class="block text-xs font-semibold text-slate-300 mb-1">車輛名稱 / 型號</label>
+          <label id="vehicle-label-name" for="vehicle-input-name" class="block text-xs font-semibold text-slate-300 mb-1">車輛名稱 / 型號</label>
           <input type="text" id="vehicle-input-name" required placeholder="例如: SYM DRG BT 158 / Toyota RAV4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
+          <div id="vehicle-field-plate">
             <label for="vehicle-input-plate" class="block text-xs font-semibold text-slate-300 mb-1">車牌號碼</label>
             <input type="text" id="vehicle-input-plate" required placeholder="例如: MBQ-8899" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm uppercase font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
           <div>
-            <label for="vehicle-input-type" class="block text-xs font-semibold text-slate-300 mb-1">車輛類型</label>
+            <label id="vehicle-label-type" for="vehicle-input-type" class="block text-xs font-semibold text-slate-300 mb-1">車輛類型</label>
             <select id="vehicle-input-type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
               <option value="moto">機車 / 重機</option>
               <option value="car">汽車 / 休旅車</option>
+              <option value="home">居家（一個家）</option>
             </select>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div id="vehicle-field-mileage-year" class="grid grid-cols-2 gap-3">
+          <div id="vehicle-field-mileage">
             <label for="vehicle-input-mileage" class="block text-xs font-semibold text-slate-300 mb-1">目前總里程 (km)</label>
             <input type="number" id="vehicle-input-mileage" min="0" required placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           </div>
@@ -644,7 +699,7 @@
           </button>
           <div class="flex gap-3 ml-auto">
             <button type="button" class="modal-close px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition">取消</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">儲存車輛</button>
+            <button type="submit" id="btn-save-vehicle" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/30 transition">儲存車輛</button>
           </div>
         </div>
       </form>
@@ -772,7 +827,7 @@
     <button data-tab="records" class="mobile-tab flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">
       <i class="fa-solid fa-list-check text-lg"></i>紀錄
     </button>
-    <button data-tab="fuel" class="mobile-tab flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">
+    <button data-tab="fuel" class="vehicle-only mobile-tab flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">
       <i class="fa-solid fa-gas-pump text-lg"></i>加油
     </button>
     <button data-tab="stats" class="mobile-tab flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold text-slate-400">

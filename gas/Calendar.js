@@ -22,14 +22,24 @@ function getCalendar_() {
   return cal;
 }
 
+// 居家的項目前面加上家電名稱，例如「中和家 寶寶臥室除濕機 濾網清潔」
+function itemLabel_(item) {
+  return [item.appliance, item.name].filter(Boolean).join(' ');
+}
+
 function eventTitle_(vehicle, item) {
-  return `🔧 ${vehicle.name} ${item.name} 保養到期`;
+  return `🔧 ${vehicle.name} ${itemLabel_(item)} 保養到期`;
 }
 
 function eventDescription_(vehicle, item) {
-  const lines = [`車輛：${vehicle.name}（${vehicle.plate}）`];
-  if (Number(item.intervalKm) > 0) lines.push(`建議保養里程：${Number(item.lastKm || 0) + Number(item.intervalKm)} km`);
-  lines.push(`上次更換：${item.lastKm || 0} km（${item.lastDate || '未填'}）`);
+  // 居家沒有車牌與里程
+  const lines = vehicle.type === 'home'
+    ? [`家：${vehicle.name}`, `家電：${item.appliance || '未填'}`, `上次保養：${item.lastDate || '未填'}`]
+    : [`車輛：${vehicle.name}（${vehicle.plate}）`];
+  if (vehicle.type !== 'home') {
+    if (Number(item.intervalKm) > 0) lines.push(`建議保養里程：${Number(item.lastKm || 0) + Number(item.intervalKm)} km`);
+    lines.push(`上次更換：${item.lastKm || 0} km（${item.lastDate || '未填'}）`);
+  }
   if (item.notes) lines.push(`備註：${item.notes}`);
   const appUrl = getSetting_('APP_URL');
   lines.push('', '由 CarTracker 自動建立' + (appUrl ? `：${appUrl}` : ''));
@@ -81,7 +91,7 @@ function syncItemEvent_(email, item, vehicle, member) {
         sendInvites: !isOwner
       });
     }
-    applyReminders_(event, member.remindDays);
+    applyReminders_(event, earlyRemindDays_(item, member.remindDays, vehicle));
     return event.getId();
   } catch (err) {
     console.error('日曆同步失敗', err);

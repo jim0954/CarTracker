@@ -3,11 +3,27 @@ import * as store from '../store.js';
 import { formatNumber, showToast, openModal, closeModal, openConfirmModal } from '../utils.js';
 import { renderApp } from '../render/app.js';
 
+// 依類型切換欄位：居家（一個家）不需要車牌、里程與年份，家電在保養頁另外新增
+function updateVehicleForm() {
+  const isHome = document.getElementById('vehicle-input-type').value === 'home';
+  const isNew = !document.getElementById('vehicle-edit-id').value;
+  document.getElementById('vehicle-field-plate').classList.toggle('hidden', isHome);
+  document.getElementById('vehicle-field-mileage-year').classList.toggle('hidden', isHome);
+  document.getElementById('vehicle-input-plate').required = !isHome;
+  document.getElementById('vehicle-input-mileage').required = !isHome;
+  document.getElementById('vehicle-label-name').textContent = isHome ? '家的名稱' : '車輛名稱 / 型號';
+  document.getElementById('vehicle-label-type').textContent = isHome ? '類型' : '車輛類型';
+  document.getElementById('btn-save-vehicle').textContent = isHome ? '儲存' : '儲存車輛';
+  document.getElementById('btn-delete-vehicle').textContent = isHome ? '刪除這個家' : '刪除此車';
+  document.getElementById('vehicle-input-name').placeholder = isHome ? '例如: 中和家' : '例如: SYM DRG BT 158 / Toyota RAV4';
+  document.getElementById('vehicle-input-notes').placeholder = isHome ? '例如: 地址、管委會電話' : '例如: 家用休旅、日常通勤';
+  document.getElementById('vehicle-modal-title').innerHTML = isNew
+    ? `<i class="fa-solid fa-plus text-emerald-400"></i> ${isHome ? '新增家' : '新增車輛'}`
+    : `<i class="fa-solid ${isHome ? 'fa-house' : 'fa-car-side'} text-emerald-400"></i> ${isHome ? '管理家' : '管理車輛資訊'}`;
+}
+
 function openVehicleModal(v) {
   const isEdit = !!v;
-  document.getElementById('vehicle-modal-title').innerHTML = isEdit
-    ? '<i class="fa-solid fa-car-side text-emerald-400"></i> 管理車輛資訊'
-    : '<i class="fa-solid fa-plus text-emerald-400"></i> 新增車輛';
   document.getElementById('vehicle-edit-id').value = isEdit ? v.id : '';
   document.getElementById('vehicle-input-name').value = isEdit ? v.name : '';
   document.getElementById('vehicle-input-plate').value = isEdit ? v.plate : '';
@@ -15,6 +31,7 @@ function openVehicleModal(v) {
   document.getElementById('vehicle-input-mileage').value = isEdit ? v.currentMileage : '';
   document.getElementById('vehicle-input-year').value = isEdit ? v.year : new Date().getFullYear();
   document.getElementById('vehicle-input-notes').value = isEdit ? v.notes || '' : '';
+  updateVehicleForm();
 
   document.getElementById('btn-vehicle-new').classList.toggle('hidden', !isEdit);
   document.getElementById('btn-delete-vehicle').classList.toggle('hidden', !isEdit);
@@ -23,6 +40,8 @@ function openVehicleModal(v) {
 }
 
 export function initVehicleActions() {
+  document.getElementById('vehicle-input-type').addEventListener('change', updateVehicleForm);
+
   // 快速更新里程
   document.getElementById('btn-quick-mileage').addEventListener('click', () => {
     const v = store.getCurrentVehicle();
@@ -70,19 +89,28 @@ export function initVehicleActions() {
     const year = parseInt(document.getElementById('vehicle-input-year').value, 10) || 2023;
     const notes = document.getElementById('vehicle-input-notes').value.trim();
 
-    store.saveVehicle({ id: id || undefined, name, plate, type, currentMileage: mileage, year, notes });
+    const isHome = type === 'home';
+    store.saveVehicle({
+      id: id || undefined, name, type, year, notes,
+      plate: isHome ? '' : plate,
+      currentMileage: isHome ? 0 : mileage
+    });
     closeModal('modal-vehicle');
     renderApp();
-    showToast('車輛資料已儲存！');
+    showToast(isHome ? (id ? '已儲存！' : '已新增，接著按「新增家電」加入家裡的家電') : '車輛資料已儲存！');
   });
 
   document.getElementById('btn-delete-vehicle').addEventListener('click', () => {
     const v = store.getCurrentVehicle();
-    openConfirmModal('刪除車輛', `確定要刪除「${v.name} (${v.plate})」嗎？這將會一併移除該車的所有保養項目與紀錄！`, () => {
+    const isHome = v.type === 'home';
+    const [title, msg] = isHome
+      ? ['刪除家', `確定要刪除「${v.name}」嗎？這將會一併移除所有家電的保養項目與紀錄！`]
+      : ['刪除車輛', `確定要刪除「${v.name} (${v.plate})」嗎？這將會一併移除該車的所有保養項目與紀錄！`];
+    openConfirmModal(title, msg, () => {
       store.deleteVehicle(v.id);
       closeModal('modal-vehicle');
       renderApp();
-      showToast('車輛已刪除');
+      showToast(isHome ? '已刪除' : '車輛已刪除');
     });
   });
 }

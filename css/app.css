@@ -27,3 +27,12 @@ input[type="date"] {
 input[type="date"]::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* 居家（<html data-kind="home">）：隱藏里程、加油等只有車輛才用得到的欄位 */
+[data-kind="home"] .vehicle-only { display: none !important; }
+:root:not([data-kind="home"]) .home-only { display: none !important; }
+[data-kind="home"] #mobile-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-kind="home"] #record-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-kind="home"] .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-kind="home"] .hero-grid > .hero-stat { text-align: center; }
+[data-kind="home"] .hero-grid > div.hero-stat:first-of-type { border-left-width: 0; }

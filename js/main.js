@@ -8,7 +8,7 @@ import { renderApp } from './render/app.js';
 import { initTabs } from './actions/tabs.js';
 import { initVehicleActions } from './actions/vehicle.js';
 import { initRecordActions, editRecord, deleteRecord } from './actions/record.js';
-import { initItemActions, editMaintenanceItem, deleteMaintenanceItem, quickCompleteMaintenance, showItemHistory } from './actions/item.js';
+import { initItemActions, initApplianceActions, editMaintenanceItem, deleteMaintenanceItem, quickCompleteMaintenance, showItemHistory } from './actions/item.js';
 import { initBackupActions } from './actions/backup.js';
 import { initTheme, onThemeChange } from './theme.js';
 
@@ -34,6 +34,7 @@ initTabs();
 initVehicleActions();
 initRecordActions();
 initItemActions();
+initApplianceActions();
 initBackupActions();
 initTheme();
 onThemeChange(() => renderApp());

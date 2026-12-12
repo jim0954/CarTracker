@@ -133,3 +133,6 @@ export function initModals() {
     });
   });
 }
+
+// 保養項目顯示名稱：居家的項目前面加上家電名稱（例如「寶寶臥室除濕機 濾網清潔」），車輛項目就是項目名稱
+export const itemLabel = item => [item.appliance, item.name].filter(Boolean).join(' ');

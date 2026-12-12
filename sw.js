@@ -2,7 +2,7 @@
 // 本站檔案：網路優先（確保拿到最新版），離線時改用快取
 // CDN 檔案（Tailwind、FontAwesome、Chart.js）：先用快取，背景更新
 // Google 登入與 Apps Script 請求不經過快取
-const CACHE = 'cartracker-v7';
+const CACHE = 'cartracker-v8';
 
 const APP_SHELL = [
   './',
@@ -34,7 +34,8 @@ const APP_SHELL = [
   './js/actions/backup.js',
   './js/iknow99.js',
   './js/parts.js',
-  './js/theme.js'
+  './js/theme.js',
+  './js/home-templates.js'
 ];
 
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];

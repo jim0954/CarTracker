@@ -193,6 +193,7 @@ function toSheetLine_(table, obj) {
 
 function appendRows_(table, objs) {
   if (objs.length === 0) return;
+  syncEnumValidation_(table);
   const lines = objs.map(obj => toSheetLine_(table, obj));
   const start = table.lastDataRow + 1;
   const maxRows = table.sheet.getMaxRows();
@@ -206,8 +207,27 @@ function appendRows_(table, objs) {
   table.lastDataRow += lines.length;
 }
 
+// 下拉選單（類型等）跟著程式更新：試算表的選單若還是舊的（例如沒有「居家」），
+// 寫入新選項會被「拒絕輸入」擋下，所以寫入前先補上；沒有設下拉選單的欄位不動
+function syncEnumValidation_(table) {
+  if (table.enumSynced) return; // 同一次讀取只檢查一次
+  table.enumSynced = true;
+  table.columns.forEach(({ col, index }) => {
+    if (col[2] !== 'enum') return;
+    const labels = Object.values(col[3]);
+    const range = table.sheet.getRange(2, index + 1, Math.max(table.sheet.getMaxRows() - 1, 1), 1);
+    const rule = range.getDataValidation();
+    if (!rule) return;
+    const current = rule.getCriteriaValues()[0] || [];
+    if (labels.every(l => current.indexOf(l) !== -1)) return;
+    range.setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList(labels, true).setAllowInvalid(false).build());
+  });
+}
+
 // 只寫入 obj 內有的欄位，其他欄位（例如手動加的欄）保持不變
 function updateRow_(table, rowNum, obj) {
+  syncEnumValidation_(table);
   table.columns.forEach(({ col, index }) => {
     if (!(col[0] in obj)) return;
     table.sheet.getRange(rowNum, index + 1).setValue(toSheetValue_(col, obj[col[0]]));

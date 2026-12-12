@@ -15,7 +15,8 @@ function makeSheet(name) {
     },
     getLastColumn: () => Math.max(0, ...sh.data.map(r => { let c = 0; (r || []).forEach((v, i) => { if (v !== '' && v !== undefined) c = i + 1; }); return c; })),
     cell: (r, c) => { while (sh.data.length < r) sh.data.push([]); const row = sh.data[r - 1]; return row[c - 1] === undefined ? '' : row[c - 1]; },
-    set: (r, c, v) => { if (r > sh.maxRows) throw new Error(`row ${r} out of bounds (max ${sh.maxRows})`); while (sh.data.length < r) sh.data.push([]); sh.data[r - 1][c - 1] = v; },
+    dv: {},
+    set: (r, c, v) => { if (r > sh.maxRows) throw new Error(`row ${r} out of bounds (max ${sh.maxRows})`); if (r > 1 && sh.dv[c] && v !== '' && sh.dv[c].indexOf(v) === -1) throw new Error(`The data you entered in cell violates the data validation rules (${v})`); while (sh.data.length < r) sh.data.push([]); sh.data[r - 1][c - 1] = v; },
     getDataRange: () => {
       const nr = Math.max(sh.getLastRow(), 1), nc = Math.max(sh.getLastColumn(), 1);
       return sh.getRange(1, 1, nr, nc);
@@ -26,7 +27,9 @@ function makeSheet(name) {
         setValues: (vals) => { if (vals.length !== nr || vals[0].length !== nc) throw new Error('setValues size mismatch'); vals.forEach((row, i) => row.forEach((v, j) => sh.set(r + i, c + j, v))); return range; },
         setValue: (v) => { sh.set(r, c, v); return range; },
         insertCheckboxes: () => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { if (r + i <= sh.maxRows) sh.set(r + i, c + j, false); } return range; },
-        setNumberFormat: () => range, setDataValidation: () => range, setFontWeight: () => range, setBackground: () => range
+        setNumberFormat: () => range, setFontWeight: () => range, setBackground: () => range,
+        setDataValidation: (rule) => { for (let j = 0; j < nc; j++) sh.dv[c + j] = rule && rule.list; return range; },
+        getDataValidation: () => (sh.dv[c] ? { getCriteriaValues: () => [sh.dv[c].slice(), true] } : null)
       };
       return range;
     },
@@ -81,7 +84,7 @@ function createContext(opts = {}) {
     SpreadsheetApp: {
       getActive: () => ss,
       getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }),
-      newDataValidation: () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; }
+      newDataValidation: () => { let list; const b = { requireValueInList: (l) => { list = l; return b; }, setAllowInvalid: () => b, build: () => ({ list }) }; return b; }
     },
     Session: { getScriptTimeZone: () => 'Asia/Taipei', getEffectiveUser: () => ({ getEmail: () => opts.ownerEmail || 'owner@gmail.com' }) },
     Utilities: {

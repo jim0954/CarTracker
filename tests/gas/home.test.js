@@ -44,4 +44,16 @@ G('updateRow_')(items, items.rows.find(r => r.id === clean.id)._row, { dueDate: 
 G('sendReminders_')();
 assert.strictEqual(ctx._mail.length, 1);
 assert.ok(ctx._mail[0].htmlBody.includes('車輛 / 家') && ctx._mail[0].htmlBody.includes('寶寶臥室 日立 RD-360HH 濾網清潔') && ctx._mail[0].htmlBody.includes('—'));
+
+// 舊試算表：類型下拉選單只有機車 / 汽車（沒重新初始化）。先存成汽車的「家」改成居家、或新增居家，都要寫得進去
+const vt = G('readTable_')('vehicles');
+const typeCol = vt.columns.find(c => c.col[0] === 'type').index + 1;
+vt.sheet.getRange(2, typeCol, vt.sheet.getMaxRows() - 1, 1).setDataValidation({ list: ['機車', '汽車'] });
+assert.throws(() => vt.sheet.getRange(2, typeCol).setValue('居家'), /validation/, 'mock rejects labels missing from the dropdown');
+const asCar = plain(G('svcSaveVehicle_')(O, { name: '老家', plate: 'X', type: 'car', year: 2024, currentMileage: 0 }).vehicle);
+G('svcSaveVehicle_')(O, { id: asCar.id, name: '老家', plate: '', type: 'home', currentMileage: 0 });
+const boot = plain(G('svcBootstrap_')(O));
+assert.strictEqual(boot.vehicles.find(x => x.id === asCar.id).type, 'home', 'car switched to home');
+const vt2 = G('readTable_')('vehicles');
+assert.ok(vt2.sheet.getRange(2, typeCol).getDataValidation().getCriteriaValues()[0].includes('居家'), 'dropdown now includes 居家');
 console.log('home tests passed');

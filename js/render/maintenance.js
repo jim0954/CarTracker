@@ -106,7 +106,8 @@ export function itemHistory(item, records) {
 }
 
 // 一個項目一列：名稱、剩餘量、進度條與上次更換；點一下展開詳細資料與操作
-function itemRow(vehicle, item, info, historyCount) {
+// inGroup：放在家電群組裡（家電名稱與圖示已在群組標題，這裡不再重複）
+function itemRow(vehicle, item, info, historyCount, inGroup = false) {
   const style = STATUS_STYLE[info.status];
   const calUrl = calendarUrl(vehicle, item, info.nextDate, info.nextMileage);
   // 操作按鈕等寬排成一列，圖示在上、文字在下
@@ -116,10 +117,10 @@ function itemRow(vehicle, item, info, historyCount) {
   const row = document.createElement('details');
   row.className = 'record-row';
   row.innerHTML = `
-    <summary class="list-none px-4 py-3 cursor-pointer hover:bg-slate-800/40 transition">
+    <summary class="list-none ${inGroup ? 'pl-8 pr-4 py-2.5' : 'px-4 py-3'} cursor-pointer hover:bg-slate-800/40 transition">
       <div class="flex items-center gap-2.5">
         <span class="w-2.5 h-2.5 shrink-0 rounded-full ${style.dot}"></span>
-${vehicle.type === 'home' ? `<i class="fa-solid ${homeIcon(item.category)} w-4 shrink-0 text-center text-xs text-slate-400"></i>` : ''}
+${vehicle.type === 'home' && !inGroup ? `<i class="fa-solid ${homeIcon(item.category)} w-4 shrink-0 text-center text-xs text-slate-400"></i>` : ''}
         ${vehicle.type === 'home'
           ? `<span class="truncate flex-1 min-w-0"><span class="font-semibold text-slate-50">${escapeHtml(item.name)}</span>${item.notes ? `<span class="ml-1.5 text-xs text-slate-400">${escapeHtml(item.notes)}</span>` : ''}</span>`
           : `<span class="font-semibold text-slate-50 truncate flex-1">${escapeHtml(item.name)}</span>`}
@@ -130,10 +131,10 @@ ${vehicle.type === 'home' ? `<i class="fa-solid ${homeIcon(item.category)} w-4 s
         <div class="${style.bar} h-1.5 rounded-full" style="width: ${info.progress}%"></div>
       </div>
       <div class="ml-5 mt-1.5 text-[11px] text-slate-500 font-mono">${vehicle.type === 'home'
-        ? `${item.appliance ? `<span class="font-sans text-slate-400">${escapeHtml(item.appliance)}</span> · ` : ''}${item.lastDate ? `上次 ${escapeHtml(item.lastDate)}` : '尚未記錄，點開按「新增」記錄'}`
+        ? `${item.appliance && !inGroup ? `<span class="font-sans text-slate-400">${escapeHtml(item.appliance)}</span> · ` : ''}${item.lastDate ? `上次 ${escapeHtml(item.lastDate)}` : '尚未記錄，點開按「新增」記錄'}`
         : `上次 ${formatNumber(item.lastKm)} km · ${escapeHtml(item.lastDate) || '未填'}`}</div>
     </summary>
-    <div class="px-4 pb-3 pl-9 text-xs text-slate-400 space-y-1">
+    <div class="${inGroup ? 'pr-4 pb-3 pl-[3.25rem]' : 'px-4 pb-3 pl-9'} text-xs text-slate-400 space-y-1">
       ${item.notes ? `<p class="text-slate-300">${escapeHtml(item.notes)}</p>` : ''}
       <p>週期：${escapeHtml(info.intervalText)}</p>
       ${info.nextMileage !== null ? `<p>建議保養里程：<span class="font-mono text-slate-300">${formatNumber(info.nextMileage)} km</span></p>` : ''}
@@ -150,8 +151,39 @@ ${vehicle.type === 'home' ? `<i class="fa-solid ${homeIcon(item.category)} w-4 s
   return row;
 }
 
+// 居家：同一台家電的項目收成一列，標題是家電名稱，顯示最需要處理的那一項；點開看全部子項目
+function applianceRow(vehicle, name, rows, records) {
+  const top = rows[0];
+  const style = STATUS_STYLE[top.info.status];
+  const group = document.createElement('details');
+  group.className = 'record-row';
+  group.dataset.appliance = name;
+  const next = [top.item.name, top.item.notes].filter(Boolean).join(' ');
+  group.innerHTML = `
+    <summary class="list-none px-4 py-3 cursor-pointer hover:bg-slate-800/40 transition">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 shrink-0 rounded-full ${style.dot}"></span>
+        <i class="fa-solid ${homeIcon(top.item.category)} w-4 shrink-0 text-center text-xs text-slate-400"></i>
+        <span class="font-semibold text-slate-50 truncate flex-1 min-w-0">${escapeHtml(name)}</span>
+        <span class="shrink-0 text-xs font-bold ${style.text}">${escapeHtml(top.info.remainText)}</span>
+        <i class="record-chevron fa-solid fa-chevron-down text-[10px] text-slate-600 transition-transform"></i>
+      </div>
+      <div class="ml-5 mt-2 mr-5 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+        <div class="${style.bar} h-1.5 rounded-full" style="width: ${top.info.progress}%"></div>
+      </div>
+      <div class="ml-5 mt-1.5 text-[11px] text-slate-500 truncate">下一項：<span class="text-slate-400">${escapeHtml(next)}</span>${rows.length > 1 ? ` · 共 ${rows.length} 項` : ''}</div>
+    </summary>
+    <div class="border-t border-slate-800 bg-slate-900/40 divide-y divide-slate-800"></div>
+  `;
+  const list = group.lastElementChild;
+  rows.forEach(({ item, info }) => list.appendChild(itemRow(vehicle, item, info, itemHistory(item, records).length, true)));
+  return group;
+}
+
 export function renderMaintenanceTab(vehicle) {
   const container = document.getElementById('maintenance-items-grid');
+  // 重新繪製後保留已展開的家電群組（例如記一筆之後）
+  const openGroups = new Set([...container.querySelectorAll(':scope > details[open][data-appliance]')].map(d => d.dataset.appliance));
   container.innerHTML = '';
 
   // 需要注意的排前面，同狀態依進度由高到低
@@ -161,7 +193,22 @@ export function renderMaintenanceTab(vehicle) {
   const alertCount = rows.filter(r => r.info.status !== 'normal').length;
 
   const records = store.getRecords(vehicle.id);
-  rows.forEach(({ item, info }) => container.appendChild(itemRow(vehicle, item, info, itemHistory(item, records).length)));
+  if (vehicle.type === 'home') {
+    // rows 已依急迫度排序，所以每組第一項就是最需要處理的，群組也依此順序排列
+    const groups = new Map();
+    rows.forEach(r => {
+      const key = r.item.appliance || '其他';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    });
+    groups.forEach((list, name) => {
+      const row = applianceRow(vehicle, name, list, records);
+      if (openGroups.has(name)) row.open = true;
+      container.appendChild(row);
+    });
+  } else {
+    rows.forEach(({ item, info }) => container.appendChild(itemRow(vehicle, item, info, itemHistory(item, records).length)));
+  }
   container.classList.toggle('hidden', rows.length === 0);
 
   // Update Alert Badges

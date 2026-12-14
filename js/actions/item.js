@@ -97,6 +97,27 @@ export function deleteMaintenanceItem(itemId) {
   });
 }
 
+// 新增保養項目；從家電群組裡的按鈕開啟時帶入家電名稱
+export function addMaintenanceItem(appliance = '') {
+  const v = store.getCurrentVehicle();
+  document.getElementById('item-modal-title').innerHTML = `<i class="fa-solid fa-plus text-emerald-400"></i> ${appliance ? '新增保養項目' : '新增自訂保養項目'}`;
+  document.getElementById('item-edit-id').value = '';
+  document.getElementById('item-input-name').value = '';
+  const isHome = v.type === 'home';
+  fillApplianceNames(v.id);
+  document.getElementById('item-input-appliance').value = appliance;
+  document.getElementById('item-input-interval-km').value = isHome ? '' : '5000';
+  setIntervalTime(isHome ? { intervalMonths: 3 } : { intervalMonths: 6 });
+  document.getElementById('item-input-last-km').value = v.currentMileage || 0;
+  document.getElementById('item-input-last-km').required = !isHome;
+  document.getElementById('item-input-last-date').value = todayStr();
+  document.getElementById('item-input-last-date').required = !isHome;
+  document.getElementById('item-input-notes').value = '';
+  setNotesPlaceholder(isHome);
+  openModal('modal-item');
+  if (appliance) document.getElementById('item-input-name').focus();
+}
+
 export function initItemActions() {
   document.getElementById('item-history-list').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-history-record]');
@@ -105,24 +126,7 @@ export function initItemActions() {
     editRecord(btn.dataset.historyRecord);
   });
 
-  document.getElementById('btn-add-maintenance-item').addEventListener('click', () => {
-    const v = store.getCurrentVehicle();
-    document.getElementById('item-modal-title').innerHTML = '<i class="fa-solid fa-plus text-emerald-400"></i> 新增自訂保養項目';
-    document.getElementById('item-edit-id').value = '';
-    document.getElementById('item-input-name').value = '';
-    const isHome = v.type === 'home';
-    fillApplianceNames(v.id);
-    document.getElementById('item-input-appliance').value = '';
-    document.getElementById('item-input-interval-km').value = isHome ? '' : '5000';
-    setIntervalTime(isHome ? { intervalMonths: 3 } : { intervalMonths: 6 });
-    document.getElementById('item-input-last-km').value = v.currentMileage || 0;
-    document.getElementById('item-input-last-km').required = !isHome;
-    document.getElementById('item-input-last-date').value = todayStr();
-    document.getElementById('item-input-last-date').required = !isHome;
-    document.getElementById('item-input-notes').value = '';
-    setNotesPlaceholder(isHome);
-    openModal('modal-item');
-  });
+  document.getElementById('btn-add-maintenance-item').addEventListener('click', () => addMaintenanceItem());
 
   document.getElementById('form-item').addEventListener('submit', (e) => {
     e.preventDefault();

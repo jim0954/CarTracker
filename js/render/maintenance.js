@@ -177,6 +177,12 @@ function applianceRow(vehicle, name, rows, records) {
   `;
   const list = group.lastElementChild;
   rows.forEach(({ item, info }) => list.appendChild(itemRow(vehicle, item, info, itemHistory(item, records).length, true)));
+  // 在這台家電新增項目（例如另外加一片 HEPA 濾網），開啟時自動帶入家電名稱
+  const add = document.createElement('div');
+  add.className = 'pl-8 pr-4 py-2';
+  add.innerHTML = `<button type="button" data-action="add-item-to-appliance" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 py-1"><i class="fa-solid fa-plus"></i>在這台家電新增項目</button>`;
+  add.firstElementChild.dataset.id = name;
+  list.appendChild(add);
   return group;
 }
 

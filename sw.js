@@ -2,7 +2,7 @@
 // 本站檔案：網路優先（確保拿到最新版），離線時改用快取
 // CDN 檔案（Tailwind、FontAwesome、Chart.js）：先用快取，背景更新
 // Google 登入與 Apps Script 請求不經過快取
-const CACHE = 'cartracker-v19';
+const CACHE = 'cartracker-v20';
 
 const APP_SHELL = [
   './',
@@ -56,7 +56,8 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
+    // no-cache：每次都向伺服器確認有沒有新版（沒變只回 304），不用等瀏覽器快取 10 分鐘過期
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response.ok) cache.put(request, response.clone());
     return response;
   } catch (err) {

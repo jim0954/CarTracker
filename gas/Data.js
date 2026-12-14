@@ -71,6 +71,7 @@ const TABLES = {
       ['isFullTank', '加滿', 'bool'],
       ['itemIds', '保養項目IDs', 'list'],
       ['parts', '項目明細', 'json'],
+      ['itemsBefore', '更新前狀態', 'json'],
       ['notes', '備註', 'text'],
       ['createdAt', '建立時間', 'datetime'],
       ['updatedAt', '更新時間', 'datetime']

@@ -57,7 +57,8 @@ function recordToClient_(row) {
   }
   return {
     id: r.id, vehicleId: r.vehicleId, date: r.date, mileage: r.mileage, type: r.type,
-    title: r.title, amount: r.amount, vendor: r.vendor, notes: r.notes, details
+    title: r.title, amount: r.amount, vendor: r.vendor, notes: r.notes, details,
+    itemsBefore: beforeMap_(r.itemsBefore)
   };
 }
 
@@ -83,6 +84,32 @@ function cleanParts_(parts) {
       return part;
     })
     .filter(p => p.name);
+}
+
+// 「更新前狀態」：{ 項目ID: { lastDate, lastKm } }，空白欄讀回來是 []
+function beforeMap_(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+// 刪除保養紀錄後退回項目的上次日期與里程：
+// 只處理「目前狀態就是這筆紀錄設定的」項目（之後手動改過或有更新的紀錄就不動），
+// 改成剩下紀錄中最新的一筆，或這筆紀錄存下的更新前狀態（可能是尚未記錄）；兩者都沒有就維持原樣
+function revertItemsAfterDelete_(email, rec) {
+  if (rec.type !== 'maintenance' || !(rec.itemIds || []).length) return;
+  const items = readTable_('items');
+  const remaining = readTable_('records').rows.filter(r => r.owner === email && r.vehicleId === rec.vehicleId && r.type === 'maintenance');
+  const before = beforeMap_(rec.itemsBefore);
+  rec.itemIds.forEach(id => {
+    const it = items.rows.find(r => r.id === id && r.owner === email);
+    if (!it || String(it.lastDate) !== String(rec.date) || Number(it.lastKm || 0) !== Number(rec.mileage || 0)) return;
+    const candidates = remaining
+      .filter(r => (r.itemIds || []).indexOf(id) !== -1)
+      .map(r => ({ lastDate: String(r.date), lastKm: Number(r.mileage) || 0 }));
+    if (before[id]) candidates.push({ lastDate: String(before[id].lastDate || ''), lastKm: Number(before[id].lastKm) || 0 });
+    if (!candidates.length) return;
+    candidates.sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.lastKm - a.lastKm);
+    updateRow_(items, it._row, { lastDate: candidates[0].lastDate, lastKm: candidates[0].lastKm, updatedAt: new Date() });
+  });
 }
 
 // 補登較舊的保養紀錄時，不覆蓋項目較新的「上次更換」
@@ -206,6 +233,13 @@ function svcSaveRecord_(email, data) {
       id: clientId_(data.id, 'rec'), owner: email, vehicleId: data.vehicleId,
       createdAt: now, updatedAt: now
     };
+    // 記下這筆紀錄會更新的項目原本的狀態，刪除紀錄時用來退回
+    const items = readTable_('items');
+    const touched = row.itemIds
+      .map(itemId => items.rows.find(r => r.id === itemId && r.owner === email && r.vehicleId === data.vehicleId))
+      .filter(itemRow => itemRow && isNewerChange_(row, itemRow));
+    row.itemsBefore = {};
+    touched.forEach(itemRow => { row.itemsBefore[itemRow.id] = { lastDate: itemRow.lastDate || '', lastKm: Number(itemRow.lastKm) || 0 }; });
     appendRows_(records, [row]);
 
     let vehicle = vehicleToClient_(vehicleRow);
@@ -214,10 +248,7 @@ function svcSaveRecord_(email, data) {
       vehicle = { ...vehicle, currentMileage: Number(row.mileage) };
     }
 
-    const items = readTable_('items');
-    row.itemIds.forEach(itemId => {
-      const itemRow = items.rows.find(r => r.id === itemId && r.owner === email && r.vehicleId === data.vehicleId);
-      if (!itemRow || !isNewerChange_(row, itemRow)) return;
+    touched.forEach(itemRow => {
       updateRow_(items, itemRow._row, { lastKm: row.mileage, lastDate: row.date, updatedAt: now });
     });
 
@@ -231,6 +262,7 @@ function svcDeleteRecord_(email, recordId) {
     const table = readTable_('records');
     const row = findOwned_(table, email, recordId);
     deleteRows_(table, [row._row]);
+    revertItemsAfterDelete_(email, row);
     return { id: recordId, items: refreshDueDates_(email, row.vehicleId) };
   });
 }

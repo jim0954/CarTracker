@@ -81,14 +81,35 @@ function addPartRow(part = {}) {
   return row;
 }
 
-// 點保養項目標籤：未加入就新增一列，已加入就移除
+// 居家：換濾網（換新 / 更換）或找人清洗時，同一台家電的「濾網清潔」也算一併完成，自動加進這筆紀錄
+// 例如除濕機「濾網換新」→「濾網清潔」、冷氣「找人清洗」→「濾網清潔」；加入的列看得到，不需要可以移除
+const RESETS_CLEANING = /換新|更換|找人/;
+const FILTER_CLEANING = /濾網.*清潔/;
+
+function linkedCleaning(item) {
+  const v = store.getVehicles().find(x => x.id === item.vehicleId);
+  if (!v || v.type !== 'home' || !item.appliance || !RESETS_CLEANING.test(item.name)) return [];
+  return editingItems.filter(it => it.id !== item.id && it.appliance === item.appliance && FILTER_CLEANING.test(it.name));
+}
+
+function addItemWithLinked(item) {
+  const row = addPartRow({ name: itemLabel(item), itemId: item.id });
+  linkedCleaning(item).forEach(it => {
+    if (partRows().some(r => rowItemId(r) === it.id)) return;
+    addPartRow({ name: itemLabel(it), itemId: it.id, spec: `隨「${item.name}」一併完成` }).dataset.autoFor = item.id;
+  });
+  return row;
+}
+
+// 點保養項目標籤：未加入就新增一列，已加入就移除（連同它自動帶入的清潔項目）
 function toggleItemPart(item) {
   const existing = partRows().find(row => rowItemId(row) === item.id);
   if (existing) {
     existing.remove();
+    partRows().filter(r => r.dataset.autoFor === item.id).forEach(r => r.remove());
     syncAmountFromParts();
   } else {
-    addPartRow({ name: itemLabel(item), itemId: item.id }).querySelector('.part-price').focus();
+    addItemWithLinked(item).querySelector('.part-price').focus();
   }
   refreshChips();
 }
@@ -156,8 +177,10 @@ export function openRecordModalForType(type, prefillTitle = '', prefillItemIds =
   if (radio) radio.checked = true;
   toggleRecordTypeSections(type);
 
-  const prefillParts = prefillItemIds.map(id => store.getItem(id)).filter(Boolean).map(it => ({ name: itemLabel(it), itemId: it.id }));
-  populateParts(v, prefillParts);
+  // 從項目按「新增」開啟：帶入該項目（居家換濾網時連同同一台家電的濾網清潔）
+  populateParts(v, []);
+  prefillItemIds.map(id => store.getItem(id)).filter(Boolean).forEach(addItemWithLinked);
+  refreshChips();
   openModal('modal-record');
 }
 

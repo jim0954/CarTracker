@@ -120,7 +120,9 @@ function itemRow(vehicle, item, info, historyCount) {
       <div class="flex items-center gap-2.5">
         <span class="w-2.5 h-2.5 shrink-0 rounded-full ${style.dot}"></span>
 ${vehicle.type === 'home' ? `<i class="fa-solid ${homeIcon(item.category)} w-4 shrink-0 text-center text-xs text-slate-400"></i>` : ''}
-        <span class="font-semibold text-slate-50 truncate flex-1">${escapeHtml(item.name)}</span>
+        ${vehicle.type === 'home'
+          ? `<span class="truncate flex-1 min-w-0"><span class="font-semibold text-slate-50">${escapeHtml(item.name)}</span>${item.notes ? `<span class="ml-1.5 text-xs text-slate-400">${escapeHtml(item.notes)}</span>` : ''}</span>`
+          : `<span class="font-semibold text-slate-50 truncate flex-1">${escapeHtml(item.name)}</span>`}
         <span class="shrink-0 text-xs font-bold ${style.text}">${escapeHtml(info.remainText)}</span>
         <i class="record-chevron fa-solid fa-chevron-down text-[10px] text-slate-600 transition-transform"></i>
       </div>

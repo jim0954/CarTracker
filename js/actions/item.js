@@ -53,6 +53,13 @@ function setIntervalTime(item) {
   document.getElementById('item-input-interval-unit').value = weeks ? 'weeks' : 'months';
 }
 
+// 居家的備註會顯示在項目名稱後面，提示寫濾網型號這類簡短說明
+function setNotesPlaceholder(isHome) {
+  document.getElementById('item-input-notes').placeholder = isHome
+    ? '例如: 怡悅抗病毒 HEPA + 蜂巢活性碳'
+    : '例如: 10W-40 全合成 / 原廠空氣濾芯';
+}
+
 // 居家：家電名稱的下拉建議（這個家已有的家電）
 function fillApplianceNames(vehicleId) {
   const names = [...new Set(store.getItems(vehicleId).map(it => it.appliance).filter(Boolean))];
@@ -75,6 +82,7 @@ export function editMaintenanceItem(itemId) {
   document.getElementById('item-input-last-date').value = item.lastDate || '';
   document.getElementById('item-input-last-date').required = !isHomeItem(item);
   document.getElementById('item-input-notes').value = item.notes || '';
+  setNotesPlaceholder(isHomeItem(item));
   openModal('modal-item');
 }
 
@@ -112,6 +120,7 @@ export function initItemActions() {
     document.getElementById('item-input-last-date').value = todayStr();
     document.getElementById('item-input-last-date').required = !isHome;
     document.getElementById('item-input-notes').value = '';
+    setNotesPlaceholder(isHome);
     openModal('modal-item');
   });
 

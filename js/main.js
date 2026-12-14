@@ -8,7 +8,7 @@ import { renderApp } from './render/app.js';
 import { initTabs } from './actions/tabs.js';
 import { initVehicleActions } from './actions/vehicle.js';
 import { initRecordActions, editRecord, deleteRecord } from './actions/record.js';
-import { initItemActions, initApplianceActions, editMaintenanceItem, deleteMaintenanceItem, quickCompleteMaintenance, showItemHistory } from './actions/item.js';
+import { initItemActions, initApplianceActions, addMaintenanceItem, editMaintenanceItem, deleteMaintenanceItem, quickCompleteMaintenance, showItemHistory } from './actions/item.js';
 import { initBackupActions } from './actions/backup.js';
 import { initTheme, onThemeChange } from './theme.js';
 import { initDateInputs } from './date-input.js';
@@ -19,6 +19,7 @@ const delegatedActions = {
   'delete-item': deleteMaintenanceItem,
   'complete-item': quickCompleteMaintenance,
   'item-history': showItemHistory,
+  'add-item-to-appliance': addMaintenanceItem,
   'edit-record': editRecord,
   'delete-record': deleteRecord
 };

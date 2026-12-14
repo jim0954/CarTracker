@@ -11,6 +11,7 @@ import { initRecordActions, editRecord, deleteRecord } from './actions/record.js
 import { initItemActions, initApplianceActions, editMaintenanceItem, deleteMaintenanceItem, quickCompleteMaintenance, showItemHistory } from './actions/item.js';
 import { initBackupActions } from './actions/backup.js';
 import { initTheme, onThemeChange } from './theme.js';
+import { initDateInputs } from './date-input.js';
 
 // 動態產生的卡片/表格按鈕以 data-action 委派處理
 const delegatedActions = {
@@ -30,6 +31,7 @@ document.addEventListener('click', (e) => {
 });
 
 initModals();
+initDateInputs();
 initTabs();
 initVehicleActions();
 initRecordActions();

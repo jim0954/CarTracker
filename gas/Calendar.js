@@ -47,11 +47,17 @@ function eventDescription_(vehicle, item) {
 }
 
 // 全天事件的提醒分鐘數是相對於當天 00:00：提前 days 天的 9 點 = days*1440 - 9*60
+// 提醒沒變就不重寫：每次重寫都會讓 Samsung 日曆等 App 把它當成新提醒再跳一次通知
 function applyReminders_(event, remindDays) {
-  event.removeAllReminders();
   const days = Math.max(1, Math.min(Number(remindDays) || 7, 27));
-  event.addPopupReminder(days * 1440 - REMIND_HOUR * 60);
-  if (days > 1) event.addPopupReminder(1440 - REMIND_HOUR * 60);
+  const wanted = [days * 1440 - REMIND_HOUR * 60];
+  if (days > 1) wanted.push(1440 - REMIND_HOUR * 60);
+  const sorted = list => list.map(Number).sort((a, b) => a - b).join(',');
+  let current = null;
+  try { current = event.getPopupReminders(); } catch (err) { /* 讀不到就重寫 */ }
+  if (current && sorted(current) === sorted(wanted)) return;
+  event.removeAllReminders();
+  wanted.forEach(m => event.addPopupReminder(m));
 }
 
 // 建立或更新項目的日曆事件，回傳事件 ID（停用日曆提醒或沒有到期日時刪除事件並回傳 ''）
@@ -71,10 +77,13 @@ function syncItemEvent_(email, item, vehicle, member) {
     if (item.calendarEventId) {
       try {
         event = cal.getEventById(item.calendarEventId);
+        // 只寫入有變的欄位：沒變也更新會讓手機日曆重複跳通知
         if (event) {
-          event.setTitle(eventTitle_(vehicle, item));
-          event.setDescription(eventDescription_(vehicle, item));
-          event.setAllDayDate(date);
+          const title = eventTitle_(vehicle, item);
+          const description = eventDescription_(vehicle, item);
+          if (event.getTitle() !== title) event.setTitle(title);
+          if (event.getDescription() !== description) event.setDescription(description);
+          if (formatDate_(event.getAllDayStartDate()) !== formatDate_(date)) event.setAllDayDate(date);
         }
       } catch (err) {
         console.warn('日曆事件無法更新，重新建立', err);

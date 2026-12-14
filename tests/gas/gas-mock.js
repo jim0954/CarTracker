@@ -53,9 +53,12 @@ function makeCalendar(id, name) {
       const ev = {
         id: eid, title, date, description: o.description, guests: o.guests, sendInvites: o.sendInvites, reminders: [],
         getId: () => eid,
-        setTitle: (t) => { ev.title = t; }, setDescription: (d) => { ev.description = d; },
-        setAllDayDate: (d) => { ev.date = d; },
-        removeAllReminders: () => { ev.reminders = []; }, addPopupReminder: (m) => { ev.reminders.push(m); },
+        writes: 0,
+        getTitle: () => ev.title, getDescription: () => ev.description, getAllDayStartDate: () => ev.date,
+        getPopupReminders: () => ev.reminders.slice(),
+        setTitle: (t) => { ev.writes++; ev.title = t; }, setDescription: (d) => { ev.writes++; ev.description = d; },
+        setAllDayDate: (d) => { ev.writes++; ev.date = d; },
+        removeAllReminders: () => { ev.writes++; ev.reminders = []; }, addPopupReminder: (m) => { ev.writes++; ev.reminders.push(m); },
         deleteEvent: () => { events.delete(eid); }
       };
       events.set(eid, ev);

@@ -35,6 +35,20 @@ assert.ok(ev.title.includes('全合成'), 'item title updated');
 G('svcSaveVehicle_')(K, { id: v.id, name: 'New Moto' });
 assert.ok(ev.title.includes('New Moto'), 'vehicle title updated');
 
+// 沒有任何變更時重新同步：不寫入事件（避免手機日曆重複跳通知）；提醒天數改了才只改提醒
+const vRow = () => G('readTable_')('vehicles').rows.find(r => r.id === v.id);
+const member = G('getMember_')(K);
+G('syncItemEvent_')(K, itemRow(), vRow(), member);
+const writes = ev.writes;
+G('syncItemEvent_')(K, itemRow(), vRow(), member);
+G('syncItemEvent_')(K, itemRow(), vRow(), member);
+assert.strictEqual(ev.writes, writes, 'unchanged event is not rewritten');
+const remindersBefore = ev.reminders.slice();
+G('syncItemEvent_')(K, itemRow(), vRow(), { ...member, remindDays: 5 });
+assert.notDeepStrictEqual(ev.reminders, remindersBefore, 'reminders updated when remind days change');
+assert.strictEqual(ev.title.includes('New Moto'), true);
+G('syncItemEvent_')(K, itemRow(), vRow(), member);
+
 // event deleted manually in calendar -> recreated on next change
 cal.events.delete(ev.id);
 G('svcSaveItem_')(K, { id: it.id, notes: 'n' });
@@ -44,7 +58,7 @@ assert.strictEqual(itemRow().calendarEventId, ev.id);
 
 // event in trash: still returned but updates throw -> recreated instead of keeping a dead ID
 const dead = ev;
-dead.setTitle = () => { throw new Error('Event has been deleted'); };
+['setTitle', 'setDescription', 'setAllDayDate', 'removeAllReminders', 'addPopupReminder'].forEach(k => { dead[k] = () => { throw new Error('Event has been deleted'); }; });
 G('svcSaveItem_')(K, { id: it.id, notes: 'n2' });
 assert.notStrictEqual(itemRow().calendarEventId, dead.id, 'dead event replaced');
 cal.events.delete(dead.id);

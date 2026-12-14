@@ -176,8 +176,18 @@ const intervalText = it => it.weeks ? `每 ${it.weeks} 週` : `每 ${it.months} 
 function renderApplianceItems() {
   const tpl = HOME_TEMPLATES.find(t => t.key === document.getElementById('appliance-input-category').value);
   const box = document.getElementById('appliance-items');
+  // 沒有建議項目的類別（其他）：直接在這裡填第一個保養項目，之後可在家電裡再加
+  const field = 'bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none';
   box.innerHTML = tpl.items.length === 0
-    ? '<p class="text-xs text-slate-400">這個類別沒有建議項目，加入後在清單按「自訂保養項目」新增。</p>'
+    ? `<div class="flex flex-col gap-2">
+        <input type="text" id="appliance-custom-name" required placeholder="保養項目名稱，例如: 刷頭更換" class="w-full ${field}">
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">每</span>
+          <input type="number" inputmode="numeric" id="appliance-custom-interval" required min="1" value="3" class="w-20 ${field}">
+          <select id="appliance-custom-unit" class="${field}"><option value="months">個月</option><option value="weeks">週</option></select>
+        </div>
+        <p class="text-xs text-slate-400">還有其他項目的話，加入後點開這台家電按「在這台家電新增項目」。</p>
+      </div>`
     : tpl.items.map((it, i) => `
       <label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 cursor-pointer">
         <input type="checkbox" data-tpl-index="${i}" ${it.optional ? '' : 'checked'} class="accent-emerald-500 w-4 h-4">
@@ -208,6 +218,12 @@ export function initApplianceActions() {
     const tpl = HOME_TEMPLATES.find(t => t.key === document.getElementById('appliance-input-category').value);
     const lastDate = document.getElementById('appliance-input-last-date').value;
     const picked = [...document.querySelectorAll('#appliance-items input:checked')].map(cb => tpl.items[cb.dataset.tplIndex]);
+    const customName = document.getElementById('appliance-custom-name');
+    if (customName) {
+      const n = parseInt(document.getElementById('appliance-custom-interval').value, 10) || 0;
+      const weeks = document.getElementById('appliance-custom-unit').value === 'weeks';
+      picked.push({ name: customName.value.trim(), months: weeks ? 0 : n, weeks: weeks ? n : 0 });
+    }
 
     picked.forEach(it => store.saveItem({
       vehicleId: v.id, appliance, category: tpl.key, name: it.name, notes: it.notes || '',

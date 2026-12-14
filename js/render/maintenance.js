@@ -47,7 +47,7 @@ function itemStatus(vehicle, item) {
 
   // 有時間週期但還沒記錄過（例如剛加入的家電）：提醒記錄第一次
   if (!hasKm && !lastDate && (months || weeks)) {
-    return { status: 'due-soon', progress: 0, nextMileage: null, nextDate: null, remainText: '尚未記錄', intervalText };
+    return { status: 'due-soon', progress: 0, daysLeft: -Infinity, nextMileage: null, nextDate: null, remainText: '尚未記錄', intervalText };
   }
 
   const nextMileage = hasKm ? item.lastKm + Number(item.intervalKm) : null;
@@ -81,7 +81,7 @@ function itemStatus(vehicle, item) {
   const remainText = !hasKm && !hasTime ? '未設定週期'
     : kmCloser ? `${prefix} ${formatNumber(Math.abs(remainingKm))} km`
     : `${prefix} ${formatNumber(Math.abs(diffDays))} 天`;
-  return { status, progress, nextMileage, nextDate, remainText, intervalText };
+  return { status, progress, daysLeft: diffDays, nextMileage, nextDate, remainText, intervalText };
 }
 
 const STATUS_STYLE = {
@@ -193,13 +193,17 @@ export function renderMaintenanceTab(vehicle) {
   container.innerHTML = '';
 
   // 需要注意的排前面，同狀態依進度由高到低
+  // 居家只看日期，同狀態改依剩餘天數由少到多（長週期項目進度較高，但不一定比較快到期）
+  const isHome = vehicle.type === 'home';
   const rows = store.getItems(vehicle.id)
     .map(item => ({ item, info: itemStatus(vehicle, item) }))
-    .sort((a, b) => STATUS_STYLE[a.info.status].rank - STATUS_STYLE[b.info.status].rank || b.info.progress - a.info.progress);
+    .sort((a, b) => STATUS_STYLE[a.info.status].rank - STATUS_STYLE[b.info.status].rank
+      || (isHome && a.info.daysLeft !== b.info.daysLeft ? (a.info.daysLeft < b.info.daysLeft ? -1 : 1) : 0)
+      || b.info.progress - a.info.progress);
   const alertCount = rows.filter(r => r.info.status !== 'normal').length;
 
   const records = store.getRecords(vehicle.id);
-  if (vehicle.type === 'home') {
+  if (isHome) {
     // rows 已依急迫度排序，所以每組第一項就是最需要處理的，群組也依此順序排列
     const groups = new Map();
     rows.forEach(r => {

@@ -162,6 +162,7 @@ function applyRecordKind(v, isEdit) {
 export function openRecordModalForType(type, prefillTitle = '', prefillItemIds = []) {
   const v = store.getCurrentVehicle();
   document.getElementById('record-edit-id').value = '';
+  document.getElementById('btn-delete-record').classList.add('hidden');
   document.getElementById('record-input-date').value = todayStr();
   document.getElementById('record-input-mileage').value = v.currentMileage || 0;
   applyRecordKind(v, false);
@@ -190,6 +191,7 @@ export function editRecord(recordId) {
 
   const v = store.getCurrentVehicle();
   document.getElementById('record-edit-id').value = rec.id;
+  document.getElementById('btn-delete-record').classList.remove('hidden');
   document.getElementById('record-input-date').value = rec.date;
   document.getElementById('record-input-mileage').value = rec.mileage || 0;
   applyRecordKind(store.getCurrentVehicle(), true);
@@ -215,8 +217,10 @@ export function editRecord(recordId) {
 }
 
 export function deleteRecord(recordId) {
-  openConfirmModal('刪除紀錄', '確定要刪除這筆用車紀錄嗎？刪除後無法還原。', () => {
+  const isHome = store.getCurrentVehicle().type === 'home';
+  openConfirmModal('刪除紀錄', isHome ? '確定要刪除這筆紀錄嗎？刪除後無法還原。' : '確定要刪除這筆用車紀錄嗎？刪除後無法還原。', () => {
     store.deleteRecord(recordId);
+    closeModal('modal-record');
     renderApp();
     showToast('紀錄已刪除');
   });
@@ -232,6 +236,9 @@ function autoCalcGasAmount() {
 }
 
 export function initRecordActions() {
+  document.getElementById('btn-delete-record').addEventListener('click', () => {
+    deleteRecord(document.getElementById('record-edit-id').value);
+  });
   document.querySelectorAll('input[name="record-type"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
       toggleRecordTypeSections(e.target.value);

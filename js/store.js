@@ -354,10 +354,20 @@ function isNewerChange(rec, item) {
   return recDate > itemDate || (recDate === itemDate && Number(rec.mileage) >= Number(item.lastKm || 0));
 }
 
+function recordItemIds(rec) {
+  return rec.type === 'maintenance' && rec.details ? rec.details.itemIds || [] : [];
+}
+
 export function saveRecord(data) {
   if (data.id) {
     const rec = getRecord(data.id);
-    if (rec) Object.assign(rec, data);
+    if (rec) {
+      const old = { ...rec };
+      Object.assign(rec, data);
+      rec.itemsBefore = syncItemsAfterEdit(old, rec);
+      const v = appState.vehicles.find(item => item.id === rec.vehicleId);
+      if (v && rec.mileage > (old.mileage || 0) && rec.mileage > v.currentMileage) v.currentMileage = rec.mileage;
+    }
     persist();
     sync('saveRecord', { record: rec }, applyRecordResult);
     return rec;
@@ -373,9 +383,8 @@ export function saveRecord(data) {
 
   // 補登較舊的紀錄時不覆蓋項目較新的上次更換（與後台 isNewerChange_ 相同規則）
   // 同時記下項目原本的狀態，刪除這筆紀錄時用來退回
-  const itemIds = rec.type === 'maintenance' && rec.details ? rec.details.itemIds || [] : [];
   rec.itemsBefore = {};
-  itemIds.forEach(itemId => {
+  recordItemIds(rec).forEach(itemId => {
     const mItem = getItem(itemId);
     if (mItem && isNewerChange(rec, mItem)) {
       rec.itemsBefore[itemId] = { lastDate: mItem.lastDate || '', lastKm: Number(mItem.lastKm) || 0 };
@@ -391,14 +400,14 @@ export function saveRecord(data) {
 
 // 刪除保養紀錄後退回項目的上次日期與里程（與後台 revertItemsAfterDelete_ 相同規則）：
 // 只處理目前狀態就是這筆紀錄設定的項目，改成剩下紀錄中最新的一筆或更新前狀態；都沒有就維持原樣
-function revertItemsAfterDelete(rec) {
-  const itemIds = rec.type === 'maintenance' && rec.details ? rec.details.itemIds || [] : [];
+// ids 指定只處理哪些項目（編輯紀錄時用），預設為這筆紀錄的所有項目
+function revertItemsAfterDelete(rec, ids = recordItemIds(rec)) {
   const before = rec.itemsBefore && !Array.isArray(rec.itemsBefore) ? rec.itemsBefore : {};
-  itemIds.forEach(id => {
+  ids.forEach(id => {
     const it = getItem(id);
     if (!it || String(it.lastDate) !== String(rec.date) || Number(it.lastKm || 0) !== Number(rec.mileage || 0)) return;
     const candidates = appState.records
-      .filter(r => r.vehicleId === rec.vehicleId && r.type === 'maintenance' && ((r.details && r.details.itemIds) || []).includes(id))
+      .filter(r => r.id !== rec.id && r.vehicleId === rec.vehicleId && r.type === 'maintenance' && ((r.details && r.details.itemIds) || []).includes(id))
       .map(r => ({ lastDate: String(r.date), lastKm: Number(r.mileage) || 0 }));
     if (before[id]) candidates.push({ lastDate: String(before[id].lastDate || ''), lastKm: Number(before[id].lastKm) || 0 });
     if (!candidates.length) return;
@@ -406,6 +415,31 @@ function revertItemsAfterDelete(rec) {
     it.lastDate = candidates[0].lastDate;
     it.lastKm = candidates[0].lastKm;
   });
+}
+
+// 編輯保養紀錄後同步項目（與後台 syncItemsAfterEdit_ 相同規則）：移除的項目、或日期 / 里程改過的紀錄先退回，
+// 再套用這筆紀錄還沒更新過的項目；已更新過且沒有變動的不動。回傳新的「更新前狀態」
+function syncItemsAfterEdit(old, rec) {
+  const newIds = recordItemIds(rec);
+  const moved = String(old.date) !== String(rec.date) || Number(old.mileage || 0) !== Number(rec.mileage || 0);
+  const isSetBy = (it, r) => String(it.lastDate) === String(r.date) && Number(it.lastKm || 0) === Number(r.mileage || 0);
+
+  const reset = recordItemIds(old).filter(id => moved || !newIds.includes(id));
+  revertItemsAfterDelete(old, reset);
+  const before = old.itemsBefore && !Array.isArray(old.itemsBefore) ? { ...old.itemsBefore } : {};
+  reset.forEach(id => { delete before[id]; });
+
+  newIds.filter(id => !(id in before)).forEach(id => {
+    const it = getItem(id);
+    if (!it || isSetBy(it, rec)) return;
+    // 退不回去（舊紀錄沒存更新前狀態）的項目仍停在修改前的日期，直接改成新的
+    const stuck = reset.includes(id) && isSetBy(it, old);
+    if (!stuck && !isNewerChange(rec, it)) return;
+    if (!stuck) before[id] = { lastDate: it.lastDate || '', lastKm: Number(it.lastKm) || 0 };
+    it.lastKm = rec.mileage;
+    it.lastDate = rec.date;
+  });
+  return before;
 }
 
 export function deleteRecord(recordId) {

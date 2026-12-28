@@ -94,12 +94,13 @@ function beforeMap_(value) {
 // 刪除保養紀錄後退回項目的上次日期與里程：
 // 只處理「目前狀態就是這筆紀錄設定的」項目（之後手動改過或有更新的紀錄就不動），
 // 改成剩下紀錄中最新的一筆，或這筆紀錄存下的更新前狀態（可能是尚未記錄）；兩者都沒有就維持原樣
-function revertItemsAfterDelete_(email, rec) {
-  if (rec.type !== 'maintenance' || !(rec.itemIds || []).length) return;
+// ids 指定只處理哪些項目（編輯紀錄時用），預設為這筆紀錄的所有項目
+function revertItemsAfterDelete_(email, rec, ids = rec.itemIds || []) {
+  if (rec.type !== 'maintenance' || !ids.length) return;
   const items = readTable_('items');
-  const remaining = readTable_('records').rows.filter(r => r.owner === email && r.vehicleId === rec.vehicleId && r.type === 'maintenance');
+  const remaining = readTable_('records').rows.filter(r => r.owner === email && r.vehicleId === rec.vehicleId && r.type === 'maintenance' && r.id !== rec.id);
   const before = beforeMap_(rec.itemsBefore);
-  rec.itemIds.forEach(id => {
+  ids.forEach(id => {
     const it = items.rows.find(r => r.id === id && r.owner === email);
     if (!it || String(it.lastDate) !== String(rec.date) || Number(it.lastKm || 0) !== Number(rec.mileage || 0)) return;
     const candidates = remaining
@@ -110,6 +111,32 @@ function revertItemsAfterDelete_(email, rec) {
     candidates.sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.lastKm - a.lastKm);
     updateRow_(items, it._row, { lastDate: candidates[0].lastDate, lastKm: candidates[0].lastKm, updatedAt: new Date() });
   });
+}
+
+// 編輯保養紀錄後同步項目：移除的項目、或日期 / 里程改過的紀錄先退回，再套用這筆紀錄還沒更新過的項目；
+// 已更新過且沒有變動的項目不動，保留使用者之後手動改的日期。回傳新的「更新前狀態」
+function syncItemsAfterEdit_(email, old, rec) {
+  const oldIds = old.type === 'maintenance' ? old.itemIds || [] : [];
+  const newIds = rec.itemIds || [];
+  const moved = String(old.date) !== String(rec.date) || Number(old.mileage || 0) !== Number(rec.mileage || 0);
+  const isSetBy = (it, r) => String(it.lastDate) === String(r.date) && Number(it.lastKm || 0) === Number(r.mileage || 0);
+
+  const reset = oldIds.filter(id => moved || newIds.indexOf(id) === -1);
+  revertItemsAfterDelete_(email, old, reset);
+  const before = { ...beforeMap_(old.itemsBefore) };
+  reset.forEach(id => { delete before[id]; });
+
+  const items = readTable_('items');
+  newIds.filter(id => !(id in before)).forEach(id => {
+    const it = items.rows.find(r => r.id === id && r.owner === email && r.vehicleId === old.vehicleId);
+    if (!it || isSetBy(it, rec)) return;
+    // 退不回去（舊紀錄沒存更新前狀態）的項目仍停在修改前的日期，直接改成新的
+    const stuck = reset.indexOf(id) !== -1 && isSetBy(it, old);
+    if (!stuck && !isNewerChange_(rec, it)) return;
+    if (!stuck) before[id] = { lastDate: it.lastDate || '', lastKm: Number(it.lastKm) || 0 };
+    updateRow_(items, it._row, { lastKm: rec.mileage, lastDate: rec.date, updatedAt: new Date() });
+  });
+  return before;
 }
 
 // 補登較舊的保養紀錄時，不覆蓋項目較新的「上次更換」
@@ -222,8 +249,18 @@ function svcSaveRecord_(email, data) {
     if (existing) {
       const row = existing;
       const changes = { ...recordFromClient_(data), updatedAt: now };
+      changes.itemsBefore = syncItemsAfterEdit_(email, row, changes);
       updateRow_(records, row._row, changes);
-      return { record: recordToClient_({ ...row, ...changes }), items: refreshDueDates_(email, row.vehicleId) };
+      const result = { record: recordToClient_({ ...row, ...changes }) };
+      // 里程改高時與新增紀錄相同，一併更新車輛里程
+      const vehicleTable = readTable_('vehicles');
+      const vRow = vehicleTable.rows.find(r => r.id === row.vehicleId && r.owner === email);
+      if (vRow && Number(changes.mileage) > Number(row.mileage || 0) && Number(changes.mileage) > Number(vRow.currentMileage || 0)) {
+        updateRow_(vehicleTable, vRow._row, { currentMileage: changes.mileage, updatedAt: now });
+        result.vehicle = { ...vehicleToClient_(vRow), currentMileage: Number(changes.mileage) };
+      }
+      result.items = refreshDueDates_(email, row.vehicleId);
+      return result;
     }
 
     const vehicles = readTable_('vehicles');
